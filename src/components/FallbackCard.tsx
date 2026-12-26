@@ -13,9 +13,11 @@ import {
   Train,
 } from 'lucide-react';
 import type { PlanResponse, QuickLink, TripRequest } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 import { buildFallbackLinks, shortPlace } from '../lib/links';
 import { formatINR } from '../lib/format';
 import { Logo } from './Logo';
+import { LanguageSwitcher } from './LanguageSwitcher';
 
 interface FallbackCardProps {
   response: PlanResponse;
@@ -45,18 +47,23 @@ const LINK_STYLES: Record<NonNullable<QuickLink['icon']>, string> = {
 };
 
 export function FallbackCard({ response, request, onRetry, onEdit, onHome, retrying = false }: FallbackCardProps) {
+  const { language, t } = useLanguage();
   const [openDetails, setOpenDetails] = useState(false);
-  const links = response.fallback?.links ?? buildFallbackLinks(request);
-  const reason = response.fallback?.reason ?? 'The AI planner could not finish this plan. The live links below still work.';
-  const title = response.fallback?.title ?? 'We could not build your plan right now';
+  const links = buildFallbackLinks(request, language);
+  const matchesLanguage = response.language === language;
+  const reason = (matchesLanguage && response.fallback?.reason) || t.fallback.defaultReason;
+  const title = (matchesLanguage && response.fallback?.title) || t.fallback.defaultTitle;
 
   return (
     <div className="home-mesh min-h-dvh">
-      <header className="mx-auto flex w-full max-w-4xl items-center justify-between gap-3 px-4 pt-5 pb-3 sm:px-6 sm:pt-7">
+      <header className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-3 px-4 pt-5 pb-3 sm:px-6 sm:pt-7">
         <Logo onClick={onHome} compact />
-        <button type="button" onClick={onHome} className="btn btn-ghost min-h-10 px-3.5 text-xs">
-          New search
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <LanguageSwitcher compact />
+          <button type="button" onClick={onHome} className="btn btn-ghost min-h-10 px-3.5 text-xs">
+            {t.fallback.newSearch}
+          </button>
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-4xl px-4 pt-3 pb-14 sm:px-6">
@@ -66,7 +73,7 @@ export function FallbackCard({ response, request, onRetry, onEdit, onHome, retry
               <AlertTriangle className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-[0.68rem] font-bold tracking-[0.18em] text-coral-dark uppercase">Plan not ready</p>
+              <p className="text-[0.68rem] font-bold tracking-[0.18em] text-coral-dark uppercase">{t.fallback.eyebrow}</p>
               <h1 className="mt-1 font-display text-2xl leading-tight font-extrabold text-ink sm:text-[1.75rem]">{title}</h1>
               <p className="mt-2 text-sm leading-relaxed text-muted">{reason}</p>
             </div>
@@ -74,38 +81,36 @@ export function FallbackCard({ response, request, onRetry, onEdit, onHome, retry
 
           <dl className="mt-5 grid gap-2 rounded-2xl border border-line bg-mist/70 p-3.5 text-sm sm:grid-cols-3">
             <div>
-              <dt className="text-[0.68rem] font-semibold tracking-wide text-muted uppercase">Route</dt>
+              <dt className="text-[0.68rem] font-semibold tracking-wide text-muted uppercase">{t.fallback.route}</dt>
               <dd className="mt-0.5 font-semibold text-ink">
                 {shortPlace(request.from)} → {shortPlace(request.to)}
               </dd>
             </div>
             <div>
-              <dt className="text-[0.68rem] font-semibold tracking-wide text-muted uppercase">Trip</dt>
+              <dt className="text-[0.68rem] font-semibold tracking-wide text-muted uppercase">{t.fallback.trip}</dt>
               <dd className="mt-0.5 font-semibold text-ink num">
-                {request.days} {request.days === 1 ? 'day' : 'days'} · {request.travelers} {request.travelers === 1 ? 'traveler' : 'travelers'}
+                {request.days} {request.days === 1 ? t.form.dayOne : t.form.dayMany} · {request.travelers} {request.travelers === 1 ? t.form.travelerOne : t.form.travelerMany}
               </dd>
             </div>
             <div>
-              <dt className="text-[0.68rem] font-semibold tracking-wide text-muted uppercase">Target</dt>
-              <dd className="mt-0.5 font-semibold text-ink num">{formatINR(request.budgetPerPerson)} / person</dd>
+              <dt className="text-[0.68rem] font-semibold tracking-wide text-muted uppercase">{t.fallback.target}</dt>
+              <dd className="mt-0.5 font-semibold text-ink num">{formatINR(request.budgetPerPerson)} / {t.perPerson}</dd>
             </div>
           </dl>
 
           <div className="mt-5 flex flex-wrap gap-2.5">
             <button type="button" onClick={onRetry} disabled={retrying} className="btn btn-primary">
               <RefreshCw className={`h-4 w-4 ${retrying ? 'animate-spin' : ''}`} aria-hidden="true" />
-              {retrying ? 'Trying again…' : 'Retry plan'}
+              {retrying ? t.fallback.retrying : t.fallback.retry}
             </button>
             <button type="button" onClick={onEdit} className="btn btn-ghost">
-              Edit trip details
+              {t.fallback.editDetails}
             </button>
           </div>
 
           <div className="mt-7 border-t border-line pt-5">
-            <h2 className="font-display text-lg font-bold text-ink">Check live details yourself</h2>
-            <p className="mt-1 text-sm leading-relaxed text-muted">
-              These one-click links open real search and booking pages for this route. They do not depend on the AI service.
-            </p>
+            <h2 className="font-display text-lg font-bold text-ink">{t.fallback.checkLiveTitle}</h2>
+            <p className="mt-1 text-sm leading-relaxed text-muted">{t.fallback.checkLiveSubtitle}</p>
             <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
               {links.map((link) => {
                 const iconKey = link.icon ?? 'search';
@@ -142,26 +147,24 @@ export function FallbackCard({ response, request, onRetry, onEdit, onHome, retry
               className="inline-flex items-center gap-1.5 rounded-lg py-1 text-xs font-semibold text-muted transition-colors hover:text-ink"
             >
               <ChevronDown className={`h-3.5 w-3.5 transition-transform ${openDetails ? 'rotate-180' : ''}`} aria-hidden="true" />
-              Technical details
+              {t.fallback.technicalDetails}
             </button>
             {openDetails && (
               <dl className="mt-2.5 space-y-2 rounded-xl border border-line bg-mist/70 p-3.5 text-xs">
                 <div className="grid gap-1 sm:grid-cols-[8rem_1fr] sm:gap-3">
-                  <dt className="font-semibold text-muted">Status</dt>
+                  <dt className="font-semibold text-muted">{t.fallback.status}</dt>
                   <dd className="font-mono text-[0.7rem] break-words text-ink">{response.debugStatus}</dd>
                 </div>
                 <div className="grid gap-1 sm:grid-cols-[8rem_1fr] sm:gap-3">
-                  <dt className="font-semibold text-muted">Reason</dt>
-                  <dd className="break-words text-ink">{response.debugReason ?? 'No extra detail was returned.'}</dd>
+                  <dt className="font-semibold text-muted">{t.fallback.reason}</dt>
+                  <dd className="break-words text-ink">{response.debugReason ?? t.fallback.noDetail}</dd>
                 </div>
               </dl>
             )}
           </div>
         </div>
 
-        <p className="mt-4 text-center text-[0.7rem] leading-relaxed text-muted">
-          SafarEasy never invents live seat counts, room inventory, vlog names or publish dates. When live sources are unavailable, it says so.
-        </p>
+        <p className="mt-4 text-center text-[0.7rem] leading-relaxed text-muted">{t.fallback.footer}</p>
       </main>
     </div>
   );

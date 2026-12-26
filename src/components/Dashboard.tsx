@@ -22,28 +22,31 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import type { BudgetInputs, PlanResponse, TabId, TripPlan, TripRequest } from '../types';
+import type { BudgetInputs, Language, PlanResponse, TabId, TripPlan, TripRequest } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
+import { getLanguageLabel } from '../i18n/translations';
 import { budgetStatus, computeBudget, defaultBudgetInputs } from '../lib/trip';
 import { formatINR } from '../lib/format';
 import { shortPlace } from '../lib/links';
 import { copyToClipboard } from '../lib/clipboard';
 import { buildWhatsAppSummary } from '../lib/summary';
 import { Logo } from './Logo';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import { TripForm } from './TripForm';
 import { CostTab } from './tabs/CostTab';
 import { RoutesTab } from './tabs/RoutesTab';
 import { FinalBudgetTab } from './tabs/FinalBudgetTab';
 import { GemsTab, GuidesTab, ItineraryTab, NearbyTab, StayTab } from './tabs/PlanTabs';
 
-const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
-  { id: 'cost', label: 'Cost', icon: Wallet },
-  { id: 'routes', label: 'Routes & Times', icon: RouteIcon },
-  { id: 'itinerary', label: 'Itinerary', icon: CalendarDays },
-  { id: 'gems', label: 'Gems', icon: Gem },
-  { id: 'nearby', label: '+1 Day', icon: PlusCircle },
-  { id: 'stay', label: 'Stay', icon: BedDouble },
-  { id: 'guides', label: 'Vlogs', icon: PlayCircle },
-  { id: 'final', label: 'Final Budget', icon: Calculator },
+const TAB_CONFIG: { id: TabId; icon: LucideIcon }[] = [
+  { id: 'cost', icon: Wallet },
+  { id: 'routes', icon: RouteIcon },
+  { id: 'itinerary', icon: CalendarDays },
+  { id: 'gems', icon: Gem },
+  { id: 'nearby', icon: PlusCircle },
+  { id: 'stay', icon: BedDouble },
+  { id: 'guides', icon: PlayCircle },
+  { id: 'final', icon: Calculator },
 ];
 
 const BOTTOM_TONE: Record<'ok' | 'warning' | 'over', string> = {
@@ -57,10 +60,12 @@ interface DashboardProps {
   response: PlanResponse;
   request: TripRequest;
   onEdit: (request: TripRequest) => void;
+  onRegenerateLanguage: (lang: Language) => void;
   onHome: () => void;
 }
 
-export function Dashboard({ plan, response, request, onEdit, onHome }: DashboardProps) {
+export function Dashboard({ plan, response, request, onEdit, onRegenerateLanguage, onHome }: DashboardProps) {
+  const { language, t } = useLanguage();
   const reduceMotion = useReducedMotion();
   const [inputs, setInputs] = useState<BudgetInputs>(() => defaultBudgetInputs(plan, request));
   const [activeTab, setActiveTab] = useState<TabId>('cost');
@@ -71,7 +76,9 @@ export function Dashboard({ plan, response, request, onEdit, onHome }: Dashboard
 
   const budget = useMemo(() => computeBudget(plan, request, inputs), [plan, request, inputs]);
   const status = useMemo(() => budgetStatus(budget.totalPerPerson, request.budgetPerPerson), [budget.totalPerPerson, request.budgetPerPerson]);
-  const summary = useMemo(() => buildWhatsAppSummary(request, plan, inputs, budget, status), [request, plan, inputs, budget, status]);
+  const summary = useMemo(() => buildWhatsAppSummary(request, plan, inputs, budget, status, language), [request, plan, inputs, budget, status, language]);
+  const planLang = response.language ?? request.language ?? 'hi';
+  const langMismatch = planLang !== language;
 
   useEffect(() => {
     if (copyState === 'idle') return;
@@ -103,18 +110,18 @@ export function Dashboard({ plan, response, request, onEdit, onHome }: Dashboard
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIndex: number | null = null;
-    if (event.key === 'ArrowRight') nextIndex = (index + 1) % TABS.length;
-    if (event.key === 'ArrowLeft') nextIndex = (index - 1 + TABS.length) % TABS.length;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % TAB_CONFIG.length;
+    if (event.key === 'ArrowLeft') nextIndex = (index - 1 + TAB_CONFIG.length) % TAB_CONFIG.length;
     if (event.key === 'Home') nextIndex = 0;
-    if (event.key === 'End') nextIndex = TABS.length - 1;
+    if (event.key === 'End') nextIndex = TAB_CONFIG.length - 1;
     if (nextIndex === null) return;
     event.preventDefault();
-    const nextTab = TABS[nextIndex];
+    const nextTab = TAB_CONFIG[nextIndex];
     setActiveTab(nextTab.id);
     window.requestAnimationFrame(() => document.getElementById(`tab-${nextTab.id}`)?.focus());
   };
 
-  const copyLabel = copyState === 'copied' ? 'Summary copied!' : copyState === 'failed' ? 'Copy failed' : 'Copy WhatsApp summary';
+  const copyLabel = copyState === 'copied' ? t.dashboard.copied : copyState === 'failed' ? t.dashboard.failed : t.dashboard.copySummary;
 
   const renderActiveTab = () => {
     switch (activeTab) {
@@ -164,55 +171,65 @@ export function Dashboard({ plan, response, request, onEdit, onHome }: Dashboard
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Logo onClick={onHome} compact />
           <div className="no-print flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-            <button type="button" onClick={handleCopy} className="btn btn-ghost min-h-10 px-3 text-xs sm:px-3.5" aria-label="Copy WhatsApp summary" aria-live="polite">
+            <LanguageSwitcher compact />
+            <button type="button" onClick={handleCopy} className="btn btn-ghost min-h-10 px-3 text-xs sm:px-3.5" aria-label={t.dashboard.copySummary} aria-live="polite">
               {copyState === 'copied' ? <CheckIcon /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
               <span className="hidden sm:inline">{copyLabel}</span>
-              <span className="sm:hidden">{copyState === 'copied' ? 'Copied!' : copyState === 'failed' ? 'Failed' : 'Copy'}</span>
+              <span className="sm:hidden">{copyState === 'copied' ? t.dashboard.copied : copyState === 'failed' ? t.dashboard.failed : t.dashboard.copyShort}</span>
             </button>
-            <button type="button" onClick={() => window.print()} className="btn btn-ghost min-h-10 px-3 text-xs sm:px-3.5" aria-label="Print / Save PDF">
+            <button type="button" onClick={() => window.print()} className="btn btn-ghost min-h-10 px-3 text-xs sm:px-3.5" aria-label={t.dashboard.printPdf}>
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Print / Save PDF</span>
-              <span className="sm:hidden">PDF</span>
+              <span className="hidden sm:inline">{t.dashboard.printPdf}</span>
+              <span className="sm:hidden">{t.dashboard.pdfShort}</span>
             </button>
             <button
               type="button"
               onClick={() => setEditOpen((previous) => !previous)}
               aria-expanded={editOpen}
               aria-controls="edit-search-panel"
-              aria-label={editOpen ? 'Close edit search' : 'Edit search'}
+              aria-label={editOpen ? t.dashboard.close : t.dashboard.editSearch}
               className={`btn min-h-10 px-3 text-xs sm:px-3.5 ${editOpen ? 'btn-ocean' : 'btn-primary'}`}
             >
               {editOpen ? <X className="h-3.5 w-3.5" aria-hidden="true" /> : <Pencil className="h-3.5 w-3.5" aria-hidden="true" />}
-              <span className="sm:hidden">{editOpen ? 'Close' : 'Edit'}</span>
-              <span className="hidden sm:inline">{editOpen ? 'Close' : 'Edit search'}</span>
+              <span className="sm:hidden">{editOpen ? t.dashboard.close : t.dashboard.editShort}</span>
+              <span className="hidden sm:inline">{editOpen ? t.dashboard.close : t.dashboard.editSearch}</span>
             </button>
           </div>
         </div>
 
+        {langMismatch && (
+          <div className="no-print mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-ocean/20 bg-white px-4 py-2.5 text-xs text-ink shadow-xs">
+            <span>{t.dashboard.langMismatchNotice(getLanguageLabel(planLang), getLanguageLabel(language))}</span>
+            <button
+              type="button"
+              onClick={() => onRegenerateLanguage(language)}
+              className="btn btn-ocean min-h-8 shrink-0 px-3 py-1 text-xs"
+            >
+              {t.dashboard.regenerateInLang(getLanguageLabel(language))}
+            </button>
+          </div>
+        )}
+
         {/* Results hero with data-source badge at the very top */}
-        <section className="hero-ocean relative mt-4 rounded-[1.6rem] p-5 text-white shadow-[0_28px_60px_-34px_rgba(15,76,92,0.9)] sm:p-7" aria-label="Trip overview">
+        <section className="hero-ocean relative mt-4 rounded-[1.6rem] p-5 text-white shadow-[0_28px_60px_-34px_rgba(15,76,92,0.9)] sm:p-7" aria-label={t.dashboard.yourPlan}>
           <div className="flex flex-wrap items-start justify-between gap-2">
             {estimatedBadge ? (
               <p className="inline-flex max-w-full items-start gap-2 rounded-2xl border border-white/25 bg-white/15 px-3 py-1.5 text-[0.72rem] leading-snug font-semibold text-white backdrop-blur-sm sm:rounded-full sm:items-center">
                 <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 sm:mt-0" aria-hidden="true" />
-                <span>Estimated by AI — verify live details via quick links</span>
+                <span>{t.dashboard.estimatedBadge}</span>
               </p>
             ) : (
               <p className="inline-flex max-w-full items-start gap-2 rounded-2xl border border-white/25 bg-white/15 px-3 py-1.5 text-[0.72rem] leading-snug font-semibold text-white backdrop-blur-sm sm:rounded-full sm:items-center">
                 <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 sm:mt-0" aria-hidden="true" />
-                <span>
-                  {response.recentGuides.length > 0
-                    ? 'AI plan with live web sources — still verify fares & timings'
-                    : 'AI plan with a search step — no live source URLs came back; verify details'}
-                </span>
+                <span>{response.recentGuides.length > 0 ? t.dashboard.groundedBadge : t.dashboard.groundedNoUrlsBadge}</span>
               </p>
             )}
-            {response.cached && <span className="chip border border-white/20 bg-white/10 text-white/80">Cached 15 min</span>}
+            {response.cached && <span className="chip border border-white/20 bg-white/10 text-white/80">{t.dashboard.cachedChip}</span>}
           </div>
 
           <div className="mt-4">
-            <p className="text-[0.65rem] font-bold tracking-[0.2em] text-white/65 uppercase">Your calm plan</p>
-            <h1 className="mt-1.5 font-display text-[1.7rem] leading-[1.12] font-extrabold tracking-[-0.03em] sm:text-4xl">
+            <p className="text-[0.65rem] font-bold tracking-[0.16em] text-white/70 uppercase">{t.dashboard.yourPlan}</p>
+            <h1 className="mt-1.5 font-display text-[1.7rem] leading-[1.16] font-extrabold tracking-[-0.025em] sm:text-4xl">
               {shortPlace(request.from)}{' '}
               <span className="mx-1 inline-block text-coral" aria-hidden="true">
                 →
@@ -224,20 +241,20 @@ export function Dashboard({ plan, response, request, onEdit, onHome }: Dashboard
           <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium text-white/90">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 num">
               <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-              {budget.totalDays} {budget.totalDays === 1 ? 'day' : 'days'}
-              {budget.extensionDays > 0 ? ` (${budget.baseDays} + ${budget.extensionDays} nearby)` : ''}
+              {budget.totalDays} {budget.totalDays === 1 ? t.form.dayOne : t.form.dayMany}
+              {budget.extensionDays > 0 ? ` (${budget.baseDays} + ${budget.extensionDays} ${t.dashboard.nearbySuffix})` : ''}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 num">
               <Users className="h-3.5 w-3.5" aria-hidden="true" />
-              {request.travelers} {request.travelers === 1 ? 'traveler' : 'travelers'}
+              {request.travelers} {request.travelers === 1 ? t.form.travelerOne : t.form.travelerMany}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 num">
               <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
-              {formatINR(request.budgetPerPerson)} target / person
+              {formatINR(request.budgetPerPerson)} {t.dashboard.targetPerPerson}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 num">
               <RouteIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              {plan.distanceKm} km approx.
+              {plan.distanceKm} {t.dashboard.approxKm}
             </span>
           </div>
 
@@ -246,7 +263,7 @@ export function Dashboard({ plan, response, request, onEdit, onHome }: Dashboard
             <p className="flex items-start gap-2 text-xs leading-relaxed text-white/75">
               <Sun className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-200" aria-hidden="true" />
               <span>
-                <span className="font-semibold text-white/90">Best time: </span>
+                <span className="font-semibold text-white/90">{t.dashboard.bestTime} </span>
                 {plan.bestTime}
               </span>
             </p>
@@ -256,7 +273,7 @@ export function Dashboard({ plan, response, request, onEdit, onHome }: Dashboard
                 onClick={() => setActiveTab('guides')}
                 className="no-print inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[0.7rem] font-semibold text-white transition-colors hover:bg-white/20 sm:self-auto"
               >
-                Open quick links
+                {t.dashboard.openQuickLinks}
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
@@ -264,7 +281,7 @@ export function Dashboard({ plan, response, request, onEdit, onHome }: Dashboard
         </section>
       </header>
 
-      {/* Edit search panel: visible overflow + high z-index so autocomplete is never clipped */}
+      {/* Edit search panel */}
       {editOpen && (
         <div className="no-print relative z-50 mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
           <motion.section
@@ -273,17 +290,17 @@ export function Dashboard({ plan, response, request, onEdit, onHome }: Dashboard
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2 }}
             className="card relative z-50 overflow-visible p-4 sm:p-5"
-            aria-label="Edit search"
+            aria-label={t.dashboard.editTitle}
           >
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <h2 className="font-display text-lg font-bold text-ink">Edit search</h2>
-                <p className="mt-0.5 text-xs leading-relaxed text-muted">Change any of the five details. Updating builds a fresh plan and resets the budget pickers.</p>
+                <h2 className="font-display text-lg font-bold text-ink">{t.dashboard.editTitle}</h2>
+                <p className="mt-0.5 text-xs leading-relaxed text-muted">{t.dashboard.editSubtitle}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditOpen(false)}
-                aria-label="Close edit search"
+                aria-label={t.dashboard.close}
                 className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-white text-muted transition-colors hover:bg-mist hover:text-ink"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -293,7 +310,7 @@ export function Dashboard({ plan, response, request, onEdit, onHome }: Dashboard
               initial={request}
               idPrefix="edit"
               compact
-              submitLabel="Update plan"
+              submitLabel={t.dashboard.updatePlan}
               onSubmit={(nextRequest) => {
                 setEditOpen(false);
                 onEdit(nextRequest);
@@ -304,10 +321,10 @@ export function Dashboard({ plan, response, request, onEdit, onHome }: Dashboard
       )}
 
       {/* Sticky pill tab bar */}
-      <nav className="no-print sticky top-0 z-30 mt-4 border-y border-line/70 bg-mist/90 backdrop-blur-md" aria-label="Plan sections">
+      <nav className="no-print sticky top-0 z-30 mt-4 border-y border-line/70 bg-mist/90 backdrop-blur-md" aria-label={t.dashboard.yourPlan}>
         <div className="mx-auto max-w-6xl px-3 sm:px-6">
-          <div role="tablist" aria-label="Plan tabs" className="no-scrollbar flex gap-1.5 overflow-x-auto py-2.5">
-            {TABS.map((tab, index) => {
+          <div role="tablist" aria-label={t.dashboard.yourPlan} className="no-scrollbar flex gap-1.5 overflow-x-auto py-2.5">
+            {TAB_CONFIG.map((tab, index) => {
               const active = activeTab === tab.id;
               const Icon = tab.icon;
               return (
@@ -328,7 +345,7 @@ export function Dashboard({ plan, response, request, onEdit, onHome }: Dashboard
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                  {tab.label}
+                  {t.tabs[tab.id]}
                 </button>
               );
             })}
@@ -360,14 +377,14 @@ export function Dashboard({ plan, response, request, onEdit, onHome }: Dashboard
         <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-2xl border border-white/15 bg-ocean-deep px-3.5 py-3 text-white shadow-[0_26px_50px_-20px_rgba(15,76,92,0.85)] sm:px-4">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span className="text-[0.6rem] font-bold tracking-[0.13em] text-white/65 uppercase">Per person · approx.</span>
-              <span className="text-[0.65rem] text-white/65 num">Group {formatINR(budget.groupTotal)}</span>
+              <span className="text-[0.6rem] font-bold tracking-[0.12em] text-white/65 uppercase">{t.dashboard.perPersonApprox}</span>
+              <span className="text-[0.65rem] text-white/65 num">{t.dashboard.group} {formatINR(budget.groupTotal)}</span>
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-display text-xl leading-none font-extrabold num sm:text-2xl">{formatINR(budget.totalPerPerson)}</span>
               <span className={`chip border text-[0.62rem] ${BOTTOM_TONE[status.tone]}`}>
                 <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
-                {status.label}
+                {t.status[status.label]}
               </span>
             </div>
           </div>
@@ -377,7 +394,7 @@ export function Dashboard({ plan, response, request, onEdit, onHome }: Dashboard
               onClick={() => setActiveTab('final')}
               className="btn min-h-11 shrink-0 rounded-full bg-coral px-3.5 text-xs font-bold text-white shadow-[0_12px_24px_-14px_rgba(238,88,55,0.9)] hover:bg-coral-dark sm:px-4"
             >
-              Final budget
+              {t.dashboard.finalBudgetBtn}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
           ) : (
@@ -386,7 +403,7 @@ export function Dashboard({ plan, response, request, onEdit, onHome }: Dashboard
               onClick={handleCopy}
               className="btn min-h-11 shrink-0 rounded-full bg-white px-3.5 text-xs font-bold text-ocean-deep hover:bg-white/90 sm:px-4"
             >
-              {copyState === 'copied' ? 'Copied!' : 'Copy'}
+              {copyState === 'copied' ? t.dashboard.copied : t.dashboard.copyShort}
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           )}

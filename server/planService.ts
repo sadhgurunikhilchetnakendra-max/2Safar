@@ -1,5 +1,6 @@
 import { GoogleGenAI, type GenerateContentResponse } from '@google/genai';
-import type { GuideCard, PlanResponse, TripPlan, TripRequest } from '../src/types.js';
+import type { GuideCard, Language, PlanResponse, TripPlan, TripRequest } from '../src/types.js';
+import { getStrings } from '../src/i18n/translations.js';
 import { buildFallbackLinks } from '../src/lib/links.js';
 import { buildTripKey, computeBudget, defaultBudgetInputs } from '../src/lib/trip.js';
 import { buildGroundedGuides, parseAndNormalizePlan } from './normalizePlan.js';
@@ -203,10 +204,21 @@ function outputShape(grounded: boolean): string {
 }`;
 }
 
+function languageInstruction(language: Language | undefined): string {
+  if (language === 'en') {
+    return 'LANGUAGE: Write all descriptive text fields (summary, bestTime, titles, notes, tips, food/spot/stay descriptions, costItem labels, checklist items) in clear, simple English.';
+  }
+  if (language === 'hinglish') {
+    return 'LANGUAGE: Write ALL descriptive text fields (summary, bestTime, titles, notes, tips, food/spot/stay descriptions, costItem labels, checklist items) in natural, everyday Hinglish (Roman script, Hindi grammar mixed with simple English — like a helpful Indian friend on WhatsApp). Keep ALL JSON keys, enum values (gov_bus, private_bus, cab_bus, train, auto, road, flight, Morning, Afternoon, Evening, Budget, Mid-Range, Comfort), clock times (e.g. 6:30 AM), URLs, and official names (IRCTC, AC, Wi-Fi, km) in English.';
+  }
+  return 'LANGUAGE: Write ALL descriptive text fields (summary, bestTime, titles, notes, tips, food/spot/stay descriptions, costItem labels, checklist items) in natural, warm, everyday Hindi using Devanagari script (हिन्दी). Keep ALL JSON keys, enum values (gov_bus, private_bus, cab_bus, train, auto, road, flight, Morning, Afternoon, Evening, Budget, Mid-Range, Comfort), clock times (e.g. 6:30 AM), URLs, and short acronyms (IRCTC, AC, Wi-Fi, RTC, km) in English.';
+}
+
 function buildPrompt(request: TripRequest, grounded: boolean, ultraCompact: boolean): string {
   const nights = Math.max(1, request.days - 1);
   const lines = [
     'Plan this India trip.',
+    languageInstruction(request.language),
     `Origin: ${JSON.stringify(request.from)}`,
     `Destination: ${JSON.stringify(request.to)}`,
     `Travellers: ${request.travelers} (rooms are shared by 2 for costing)`,
@@ -305,7 +317,43 @@ function cacheSet(key: string, response: PlanResponse): void {
 
 /* -------------------------------- Fallbacks --------------------------------- */
 
-function fallbackReason(kind: FailureKind): string {
+function fallbackReason(kind: FailureKind, language: Language = 'hi'): string {
+  if (language === 'hi') {
+    switch (kind) {
+      case 'auth':
+        return 'सर्वर की Gemini API key अमान्य है। .env या Vercel Environment Variables में GEMINI_API_KEY जाँचकर फिर कोशिश करें।';
+      case 'quota':
+        return 'AI सेवा अभी लिमिट में है। एक मिनट बाद फिर कोशिश करें या नीचे के लाइव लिंक से जानकारी देखें।';
+      case 'timeout':
+        return 'AI सेवा को जवाब देने में बहुत समय लगा। फिर कोशिश करें या नीचे के लाइव लिंक देखें।';
+      case 'model':
+        return 'चुना गया AI मॉडल अभी उपलब्ध नहीं है। सर्वर मॉडल सेटिंग जाँचें या नीचे के लाइव लिंक देखें।';
+      case 'network':
+        return 'सर्वर AI सेवा से जुड़ नहीं सका। इंटरनेट जाँचकर फिर कोशिश करें।';
+      case 'parse':
+        return 'AI से दो बार अधूरा प्लान मिला। फिर कोशिश करें या नीचे के लाइव लिंक देखें।';
+      default:
+        return 'AI प्लानर अभी प्लान पूरा नहीं कर पाया। फिर कोशिश करें या नीचे के लाइव लिंक देखें।';
+    }
+  }
+  if (language === 'hinglish') {
+    switch (kind) {
+      case 'auth':
+        return 'Server ki Gemini API key invalid hai. .env ya Vercel Environment Variables mein GEMINI_API_KEY check karein.';
+      case 'quota':
+        return 'AI service abhi rate-limited hai. Ek minute baad retry karein ya neeche ke live links use karein.';
+      case 'timeout':
+        return 'AI service ne bahut time le liya. Dobara try karein ya neeche ke live links dekhein.';
+      case 'model':
+        return 'Configured AI model abhi available nahi hai. Server model setting check karein ya neeche ke live links dekhein.';
+      case 'network':
+        return 'Server AI service tak pahunch nahi paya. Internet check karke retry karein.';
+      case 'parse':
+        return 'AI ne do baar incomplete plan bheja. Dobara try karein ya neeche ke live links dekhein.';
+      default:
+        return 'AI planner abhi plan finish nahi kar saka. Dobara try karein ya neeche ke live links dekhein.';
+    }
+  }
   switch (kind) {
     case 'auth':
       return 'The server Gemini API key is invalid or rejected. Check GEMINI_API_KEY in .env or server environment variables, then try again.';
@@ -325,6 +373,8 @@ function fallbackReason(kind: FailureKind): string {
 }
 
 function buildFallbackResponse(request: TripRequest, debugStatus: string, debugReason: string, reason: string): PlanResponse {
+  const lang: Language = request.language === 'en' || request.language === 'hinglish' || request.language === 'hi' ? request.language : 'hi';
+  const strings = getStrings(lang);
   return {
     plan: null,
     dataSource: 'fallback',
@@ -333,10 +383,11 @@ function buildFallbackResponse(request: TripRequest, debugStatus: string, debugR
     recentSources: [],
     debugStatus,
     debugReason,
+    language: lang,
     fallback: {
-      title: 'We could not build your plan right now',
+      title: strings.fallback.defaultTitle,
       reason,
-      links: buildFallbackLinks(request),
+      links: buildFallbackLinks(request, lang),
     },
   };
 }
@@ -344,17 +395,25 @@ function buildFallbackResponse(request: TripRequest, debugStatus: string, debugR
 /* ------------------------------- Main service ------------------------------- */
 
 export async function generatePlan(request: TripRequest): Promise<PlanResponse> {
-  const cacheKey = buildTripKey(request);
+  const lang: Language = request.language === 'en' || request.language === 'hinglish' || request.language === 'hi' ? request.language : 'hi';
+  const normalizedRequest: TripRequest = { ...request, language: lang };
+  const cacheKey = buildTripKey(normalizedRequest);
   const cached = cacheGet(cacheKey);
   if (cached) return { ...cached, cached: true };
 
   const apiKey = getApiKey();
   if (!apiKey) {
+    const missingReason =
+      lang === 'hi'
+        ? 'AI प्लानर अभी कनेक्ट नहीं है। सर्वर पर GEMINI_API_KEY जोड़ें, फिर कोशिश करें। नीचे के लाइव लिंक काम कर रहे हैं।'
+        : lang === 'hinglish'
+          ? 'AI planner abhi connect nahi hai. Server par GEMINI_API_KEY add karein, phir retry karein. Neeche ke live links chal rahe hain.'
+          : 'The AI planner is not connected yet. Add the server API key, then try again. Your live quick links below still work.';
     return buildFallbackResponse(
-      request,
+      normalizedRequest,
       'missing_api_key',
       'No Gemini API key is configured on the server. Set GEMINI_API_KEY (or API_KEY) in .env or server environment variables.',
-      'The AI planner is not connected yet. Add the server API key, then try again. Your live quick links below still work.',
+      missingReason,
     );
   }
 
@@ -378,7 +437,7 @@ export async function generatePlan(request: TripRequest): Promise<PlanResponse> 
     try {
       const response = await ai.models.generateContent({
         model,
-        contents: buildPrompt(request, true, false),
+        contents: buildPrompt(normalizedRequest, true, false),
         config: {
           systemInstruction: SYSTEM_INSTRUCTION,
           tools: [{ googleSearch: {} }],
@@ -390,7 +449,7 @@ export async function generatePlan(request: TripRequest): Promise<PlanResponse> 
       const text = responseText(response);
       let parsed: { plan: TripPlan; raw: Record<string, unknown> };
       try {
-        parsed = parseAndNormalizePlan(text, request);
+        parsed = parseAndNormalizePlan(text, normalizedRequest);
       } catch (error) {
         throw new PlanParseError(error instanceof Error ? error.message : String(error), finishReason, text.length);
       }
@@ -401,7 +460,7 @@ export async function generatePlan(request: TripRequest): Promise<PlanResponse> 
       const result: PlanResponse = {
         plan: parsed.plan,
         // Deterministic default estimate, computed on the server with the same shared math as the browser.
-        defaultBudget: computeBudget(parsed.plan, request, defaultBudgetInputs(parsed.plan, request)),
+        defaultBudget: computeBudget(parsed.plan, normalizedRequest, defaultBudgetInputs(parsed.plan, normalizedRequest)),
         dataSource: 'grounded',
         usedFallbackLinksOnly: false,
         recentGuides: guides,
@@ -412,6 +471,7 @@ export async function generatePlan(request: TripRequest): Promise<PlanResponse> 
             ? `Search Grounding returned ${guides.length} verified live source(s). Fares and timings are still estimates.`
             : 'The grounded step completed, but no usable Search Grounding URLs were returned. Guides are left empty on purpose.',
         model,
+        language: lang,
       };
       cacheSet(cacheKey, result);
       return { ...result, cached: false };
@@ -420,7 +480,7 @@ export async function generatePlan(request: TripRequest): Promise<PlanResponse> 
       if (kind === 'auth' || kind === 'model') {
         const debugReason = redactSecrets(`Gemini request failed (${failureLabel(kind)}): ${describeError(error)}`, apiKey);
         console.warn('[plan] Step A non-retryable failure:', debugReason);
-        return buildFallbackResponse(request, kind === 'auth' ? 'fallback_auth' : 'fallback_model', debugReason, fallbackReason(kind));
+        return buildFallbackResponse(normalizedRequest, kind === 'auth' ? 'fallback_auth' : 'fallback_model', debugReason, fallbackReason(kind, lang));
       }
       if (isQuotaOrPermissionError(error)) {
         searchCooldownUntil = Date.now() + SEARCH_COOLDOWN_MS;
@@ -453,12 +513,12 @@ export async function generatePlan(request: TripRequest): Promise<PlanResponse> 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const ultraCompact = attempt === 1;
     try {
-      const { plan, finishReason } = await runStepB(ai, model, request, ultraCompact);
+      const { plan, finishReason } = await runStepB(ai, model, normalizedRequest, ultraCompact);
       const debugStatus = searchIssue?.status ?? (attempt === 1 ? 'estimated_after_retry' : 'estimated');
       const debugReason = `${searchIssue ? `${searchIssue.reason} ` : ''}Non-grounded AI estimate${attempt === 1 ? ' completed on the compact retry' : ''} (finish: ${finishReason}). Fares, timings and room rates are approximate; verify before booking.`;
       const result: PlanResponse = {
         plan,
-        defaultBudget: computeBudget(plan, request, defaultBudgetInputs(plan, request)),
+        defaultBudget: computeBudget(plan, normalizedRequest, defaultBudgetInputs(plan, normalizedRequest)),
         dataSource: 'estimated',
         usedFallbackLinksOnly: false,
         recentGuides: [],
@@ -466,6 +526,7 @@ export async function generatePlan(request: TripRequest): Promise<PlanResponse> 
         debugStatus,
         debugReason,
         model,
+        language: lang,
       };
       cacheSet(cacheKey, result);
       return { ...result, cached: false };
@@ -506,7 +567,7 @@ export async function generatePlan(request: TripRequest): Promise<PlanResponse> 
           : lastStepBKind === 'quota'
             ? 'fallback_quota'
             : 'fallback_error';
-  return buildFallbackResponse(request, debugStatus, debugReason, fallbackReason(lastStepBKind));
+  return buildFallbackResponse(normalizedRequest, debugStatus, debugReason, fallbackReason(lastStepBKind, lang));
 }
 
 /** Test helper: reset in-memory caches and cooldown without touching module state in production. */

@@ -25,6 +25,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import type { BudgetBreakdown, BudgetInputs, DayStop, GuideCard, NearbyPlace, QuickLink, StayTier, TripPlan, TripRequest } from '../../types';
+import { useLanguage } from '../../i18n/LanguageContext';
 import { buildFreshResultLinks, googleHotelsLink, googleMapsStaysLink, irctcLink, ntesLink } from '../../lib/links';
 import { formatINR, hostnameOf } from '../../lib/format';
 import { averageRoomRate, extensionPerPerson, isSafeHttpUrl, nightsForDays, roomsForTravelers } from '../../lib/trip';
@@ -39,15 +40,12 @@ const PERIOD_BADGE: Record<DayStop['period'], string> = {
 };
 
 export function ItineraryTab({ plan, request }: { plan: TripPlan; request: TripRequest }) {
+  const { t } = useLanguage();
   const days = plan.itinerary;
 
   return (
     <div className="space-y-5">
-      <SectionHeading
-        eyebrow="Day by day"
-        title="A calm, realistic pace for your trip."
-        subtitle={`Built for exactly ${request.days} ${request.days === 1 ? 'day' : 'days'}, with 2–3 stops a day. Timings are flexible suggestions — check current opening hours, darshan rules and dress codes locally.`}
-      />
+      <SectionHeading eyebrow={t.itinerary.eyebrow} title={t.itinerary.title} subtitle={t.itinerary.subtitle(request.days)} />
 
       <div className="relative">
         {days.map((day, dayIndex) => (
@@ -61,7 +59,7 @@ export function ItineraryTab({ plan, request }: { plan: TripPlan; request: TripR
 
             <article className="card p-4 print-break-avoid sm:p-5">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                <span className="chip bg-ocean/10 text-ocean">Day {day.day}</span>
+                <span className="chip bg-ocean/10 text-ocean">{t.itinerary.dayPrefix} {day.day}</span>
                 <h3 className="font-display text-lg leading-snug font-bold text-ink sm:text-xl">{day.title}</h3>
               </div>
               <p className="mt-1.5 text-sm leading-relaxed text-muted">{day.theme}</p>
@@ -70,14 +68,14 @@ export function ItineraryTab({ plan, request }: { plan: TripPlan; request: TripR
                 <p className="flex items-start gap-2 rounded-xl border border-line bg-mist/55 px-3 py-2.5 text-xs leading-relaxed text-muted">
                   <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ocean" aria-hidden="true" />
                   <span>
-                    <span className="font-semibold text-ink">Pacing: </span>
+                    <span className="font-semibold text-ink">{t.itinerary.pacing} </span>
                     {day.pacing}
                   </span>
                 </p>
                 <p className="flex items-start gap-2 rounded-xl border border-line bg-mist/55 px-3 py-2.5 text-xs leading-relaxed text-muted">
                   <Utensils className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
                   <span>
-                    <span className="font-semibold text-ink">Meal hint: </span>
+                    <span className="font-semibold text-ink">{t.itinerary.mealHint} </span>
                     {day.mealHint}
                   </span>
                 </p>
@@ -87,14 +85,14 @@ export function ItineraryTab({ plan, request }: { plan: TripPlan; request: TripR
                 {day.stops.map((stop, stopIndex) => (
                   <li key={`${day.day}-${stop.period}-${stopIndex}`} className={`rounded-2xl border p-3.5 sm:p-4 ${PERIOD_BADGE[stop.period]}`}>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className={`chip border ${PERIOD_BADGE[stop.period]}`}>{stop.period}</span>
+                      <span className={`chip border ${PERIOD_BADGE[stop.period]}`}>{t.periods[stop.period]}</span>
                       <h4 className="font-display text-[0.98rem] leading-snug font-bold text-ink">{stop.name}</h4>
                     </div>
                     <p className="mt-1.5 text-sm leading-relaxed text-slate-700">{stop.why}</p>
                     <p className="mt-2 flex items-start gap-1.5 rounded-xl bg-white/75 px-3 py-2 text-xs leading-relaxed text-muted">
                       <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
                       <span>
-                        <span className="font-semibold text-ink">Tip: </span>
+                        <span className="font-semibold text-ink">{t.itinerary.tip} </span>
                         {stop.tip}
                       </span>
                     </p>
@@ -106,9 +104,7 @@ export function ItineraryTab({ plan, request }: { plan: TripPlan; request: TripR
         ))}
       </div>
 
-      <Notice tone="muted">
-        This is a flexible plan, not a booking. Temple darshan slots, museum closing days, boat rides and entry fees can change. Re-check them one day before, and keep one evening free for delays.
-      </Notice>
+      <Notice tone="muted">{t.itinerary.notice}</Notice>
     </div>
   );
 }
@@ -116,22 +112,19 @@ export function ItineraryTab({ plan, request }: { plan: TripPlan; request: TripR
 /* =================================== Gems ================================== */
 
 export function GemsTab({ plan, request }: { plan: TripPlan; request: TripRequest }) {
+  const { t } = useLanguage();
   return (
     <div className="space-y-6">
-      <SectionHeading
-        eyebrow="Gems"
-        title="Quiet spots and local kitchens."
-        subtitle={`A few offbeat ideas and everyday eateries for ${request.to.split(',')[0]}. These are suggestions from an AI estimate, not paid promotions. Check recent Google Maps reviews before you go.`}
-      />
+      <SectionHeading eyebrow={t.gems.eyebrow} title={t.gems.title} subtitle={t.gems.subtitle(request.to.split(',')[0])} />
 
-      <section aria-label="Unexplored and offbeat spots">
+      <section aria-label={t.gems.spotsTitle}>
         <div className="mb-3 flex items-center gap-2">
           <span className="grid h-8 w-8 place-items-center rounded-xl bg-pink-50 text-pink-600" aria-hidden="true">
             <Sparkles className="h-4 w-4" />
           </span>
           <div>
-            <h3 className="font-display text-lg font-bold text-ink">Unexplored & offbeat</h3>
-            <p className="text-xs text-muted">Less crowded places that reward an early start.</p>
+            <h3 className="font-display text-lg font-bold text-ink">{t.gems.spotsTitle}</h3>
+            <p className="text-xs text-muted">{t.gems.spotsSubtitle}</p>
           </div>
         </div>
         {plan.unexploredSpots.length > 0 ? (
@@ -142,7 +135,7 @@ export function GemsTab({ plan, request }: { plan: TripPlan; request: TripReques
                   <span className="grid h-9 w-9 place-items-center rounded-xl bg-pink-50 text-pink-600" aria-hidden="true">
                     <Sparkles className="h-4 w-4" />
                   </span>
-                  <span className="chip bg-mist text-muted">Offbeat</span>
+                  <span className="chip bg-mist text-muted">{t.gems.offbeatChip}</span>
                 </div>
                 <h4 className="mt-3 font-display text-[1.05rem] leading-snug font-bold text-ink">{spot.name}</h4>
                 <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-muted">
@@ -167,18 +160,18 @@ export function GemsTab({ plan, request }: { plan: TripPlan; request: TripReques
             ))}
           </div>
         ) : (
-          <EmptyState title="No offbeat spots came back" text="The planner did not return any quiet spots for this route. Try the Gems suggestions again with a fresh plan, or ask a local at your stay." />
+          <EmptyState title={t.gems.emptySpotsTitle} text={t.gems.emptySpotsText} />
         )}
       </section>
 
-      <section aria-label="Local favourite eateries">
+      <section aria-label={t.gems.foodTitle}>
         <div className="mb-3 flex items-center gap-2">
           <span className="grid h-8 w-8 place-items-center rounded-xl bg-amber-50 text-amber-700" aria-hidden="true">
             <Utensils className="h-4 w-4" />
           </span>
           <div>
-            <h3 className="font-display text-lg font-bold text-ink">Local favorite eateries</h3>
-            <p className="text-xs text-muted">Everyday places for regional food. Ask about Jain or less-spicy options before ordering.</p>
+            <h3 className="font-display text-lg font-bold text-ink">{t.gems.foodTitle}</h3>
+            <p className="text-xs text-muted">{t.gems.foodSubtitle}</p>
           </div>
         </div>
         {plan.foodFavorites.length > 0 ? (
@@ -197,25 +190,25 @@ export function GemsTab({ plan, request }: { plan: TripPlan; request: TripReques
                   {place.area}
                 </p>
                 <p className="mt-2.5 rounded-xl border border-amber-100 bg-amber-50/60 px-3 py-2 text-xs leading-relaxed text-amber-900">
-                  <span className="font-semibold">Must try: </span>
+                  <span className="font-semibold">{t.gems.mustTry} </span>
                   {place.mustTry}
                 </p>
                 <p className="mt-2.5 flex-1 text-sm leading-relaxed text-slate-700">{place.why}</p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   <span className={`chip ${place.veg ? 'bg-emerald-50 text-emerald-700' : 'bg-orange-50 text-orange-700'}`}>
                     <Leaf className="h-3 w-3" aria-hidden="true" />
-                    {place.veg ? 'Veg' : 'Veg & non-veg'}
+                    {place.veg ? t.gems.veg : t.gems.vegNonVeg}
                   </span>
                   {place.jain && (
                     <span className="chip bg-teal-50 text-teal-700">
                       <Leaf className="h-3 w-3" aria-hidden="true" />
-                      Jain options
+                      {t.gems.jain}
                     </span>
                   )}
                   {place.familyFriendly && (
                     <span className="chip bg-sky-50 text-sky-700">
                       <Users className="h-3 w-3" aria-hidden="true" />
-                      Family-friendly
+                      {t.gems.familyFriendly}
                     </span>
                   )}
                 </div>
@@ -232,13 +225,11 @@ export function GemsTab({ plan, request }: { plan: TripPlan; request: TripReques
             ))}
           </div>
         ) : (
-          <EmptyState title="No eateries came back" text="The planner did not return local food favorites for this route. Look for busy, clean places near your stay and ask for the day’s special." />
+          <EmptyState title={t.gems.emptyFoodTitle} text={t.gems.emptyFoodText} />
         )}
       </section>
 
-      <Notice tone="muted">
-        Names, dishes and price hints are approximate. Opening hours, hygiene and menus change — check recent reviews on Google Maps and confirm prices before ordering.
-      </Notice>
+      <Notice tone="muted">{t.gems.notice}</Notice>
     </div>
   );
 }
@@ -263,6 +254,7 @@ function CostLine({ label, value }: { label: string; value: number }) {
 }
 
 export function NearbyTab({ plan, inputs, setInputs, budget }: NearbyTabProps) {
+  const { t } = useLanguage();
   const toggle = (place: NearbyPlace) => {
     setInputs((previous) => {
       const active = previous.selectedNearbyIds.includes(place.id);
@@ -277,33 +269,29 @@ export function NearbyTab({ plan, inputs, setInputs, budget }: NearbyTabProps) {
 
   return (
     <div className="space-y-5">
-      <SectionHeading
-        eyebrow="+1 day"
-        title="Add a nearby day without replanning everything."
-        subtitle="These optional extensions are 50–100 km away. Each one adds exactly one day, with its own itemised stay, food, local travel and entry estimate."
-      />
+      <SectionHeading eyebrow={t.nearby.eyebrow} title={t.nearby.title} subtitle={t.nearby.subtitle} />
 
-      <section className="card p-4 sm:p-5" aria-live="polite" aria-label="Live totals with nearby days">
+      <section className="card p-4 sm:p-5" aria-live="polite" aria-label={t.nearby.totalLength}>
         <div className="grid gap-3 sm:grid-cols-[1.2fr_1fr_1fr] sm:items-center">
           <div>
-            <p className="text-[0.68rem] font-bold tracking-[0.16em] text-muted uppercase">Total trip length</p>
+            <p className="text-[0.68rem] font-bold tracking-[0.12em] text-muted uppercase">{t.nearby.totalLength}</p>
             <p className="mt-1 font-display text-2xl font-extrabold text-ocean-deep num">
-              {budget.totalDays} {budget.totalDays === 1 ? 'day' : 'days'}
+              {budget.totalDays} {budget.totalDays === 1 ? t.form.dayOne : t.form.dayMany}
             </p>
             <p className="mt-0.5 text-xs leading-relaxed text-muted num">
-              {budget.baseDays} base {budget.baseDays === 1 ? 'day' : 'days'}
-              {budget.extensionDays > 0 ? ` + ${budget.extensionDays} nearby ${budget.extensionDays === 1 ? 'day' : 'days'}` : ' · no nearby day added yet'}
+              {budget.baseDays} {budget.baseDays === 1 ? t.form.dayOne : t.form.dayMany}
+              {budget.extensionDays > 0 ? ` + ${budget.extensionDays} ${t.nearby.nearbyLabel}` : ` · ${t.nearby.noNearbyYet}`}
             </p>
           </div>
           <div className="rounded-2xl border border-line bg-mist/60 px-3.5 py-3">
-            <p className="text-[0.65rem] font-bold tracking-wide text-muted uppercase">Per person total</p>
+            <p className="text-[0.65rem] font-bold tracking-wide text-muted uppercase">{t.nearby.perPersonTotal}</p>
             <p className="mt-1 font-display text-xl font-extrabold text-ink num">{formatINR(budget.totalPerPerson)}</p>
-            <p className="text-[0.68rem] text-muted">incl. {inputs.bufferPercent}% buffer</p>
+            <p className="text-[0.68rem] text-muted">{t.nearby.inclBuffer(inputs.bufferPercent)}</p>
           </div>
           <div className="rounded-2xl border border-line bg-mist/60 px-3.5 py-3">
-            <p className="text-[0.65rem] font-bold tracking-wide text-muted uppercase">Group total</p>
+            <p className="text-[0.65rem] font-bold tracking-wide text-muted uppercase">{t.nearby.groupTotal}</p>
             <p className="mt-1 font-display text-xl font-extrabold text-ink num">{formatINR(budget.groupTotal)}</p>
-            <p className="text-[0.68rem] text-muted">for the whole group</p>
+            <p className="text-[0.68rem] text-muted">{t.nearby.forWholeGroup}</p>
           </div>
         </div>
       </section>
@@ -325,7 +313,7 @@ export function NearbyTab({ plan, inputs, setInputs, budget }: NearbyTabProps) {
                   {added && (
                     <span className="chip bg-emerald-50 text-emerald-700">
                       <Check className="h-3 w-3" aria-hidden="true" />
-                      Day added
+                      {t.nearby.dayAdded}
                     </span>
                   )}
                 </div>
@@ -333,7 +321,7 @@ export function NearbyTab({ plan, inputs, setInputs, budget }: NearbyTabProps) {
                 <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-muted">
                   <span className="flex items-center gap-1.5">
                     <MapPin className="h-3.5 w-3.5 text-ocean" aria-hidden="true" />
-                    {place.distanceKm > 0 ? `${place.distanceKm} km away` : 'Nearby'}
+                    {place.distanceKm > 0 ? t.nearby.kmAway(place.distanceKm) : t.nearby.nearbyLabel}
                   </span>
                   <span className="flex items-center gap-1.5">
                     <Clock className="h-3.5 w-3.5 text-ocean" aria-hidden="true" />
@@ -348,17 +336,17 @@ export function NearbyTab({ plan, inputs, setInputs, budget }: NearbyTabProps) {
 
                 <div className="mt-3 rounded-2xl border border-line bg-mist/50 p-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-[0.65rem] font-bold tracking-[0.12em] text-muted uppercase">Extra cost per person / day</p>
-                    <span className="text-[0.65rem] font-semibold text-muted">Approx.</span>
+                    <p className="text-[0.65rem] font-bold tracking-[0.08em] text-muted uppercase">{t.nearby.extraCostTitle}</p>
+                    <span className="text-[0.65rem] font-semibold text-muted">{t.approx}</span>
                   </div>
                   <div className="mt-2 space-y-1.5">
-                    <CostLine label="Stay" value={place.extraCost.stayPerPerson} />
-                    <CostLine label="Food" value={place.extraCost.foodPerPerson} />
-                    <CostLine label="Local transport" value={place.extraCost.localTransportPerPerson} />
-                    <CostLine label="Entry / activity" value={place.extraCost.entryPerPerson} />
+                    <CostLine label={t.nearby.stay} value={place.extraCost.stayPerPerson} />
+                    <CostLine label={t.nearby.food} value={place.extraCost.foodPerPerson} />
+                    <CostLine label={t.nearby.localTransport} value={place.extraCost.localTransportPerPerson} />
+                    <CostLine label={t.nearby.entry} value={place.extraCost.entryPerPerson} />
                   </div>
                   <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-line pt-2.5">
-                    <span className="text-sm font-bold text-ink">Day total</span>
+                    <span className="text-sm font-bold text-ink">{t.nearby.dayTotal}</span>
                     <span className="font-display text-lg font-extrabold text-ocean-deep num">{formatINR(total)}</span>
                   </div>
                 </div>
@@ -372,12 +360,12 @@ export function NearbyTab({ plan, inputs, setInputs, budget }: NearbyTabProps) {
                   {added ? (
                     <>
                       <Check className="h-4 w-4" aria-hidden="true" />
-                      Added — remove this day
+                      {t.nearby.removeBtn}
                     </>
                   ) : (
                     <>
                       <Plus className="h-4 w-4" aria-hidden="true" />
-                      Add +1 day
+                      {t.nearby.addBtn}
                     </>
                   )}
                 </button>
@@ -386,12 +374,10 @@ export function NearbyTab({ plan, inputs, setInputs, budget }: NearbyTabProps) {
           })}
         </div>
       ) : (
-        <EmptyState title="No nearby extensions came back" text="The planner did not return any 50–100 km day trips for this route. Your base plan still works exactly as it is." />
+        <EmptyState title={t.nearby.emptyTitle} text={t.nearby.emptyText} />
       )}
 
-      <Notice tone="muted">
-        Nearby day totals are fixed itemised estimates from the plan: stay + food + local transport + entry. They add to your subtotal, buffer and final totals, but do not change the base days, route or selected stay tier. “No stay” applies to the base trip only. Estimates are approximate.
-      </Notice>
+      <Notice tone="muted">{t.nearby.notice}</Notice>
     </div>
   );
 }
@@ -405,10 +391,10 @@ interface StayTabProps {
   setInputs: Dispatch<SetStateAction<BudgetInputs>>;
 }
 
-function formatStayDate(iso: string): string {
+function formatStayDate(iso: string, locale: string): string {
   const date = new Date(`${iso}T12:00:00`);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
 }
 
 function selectStayTier(tierIndex: number, setInputs: Dispatch<SetStateAction<BudgetInputs>>) {
@@ -416,6 +402,8 @@ function selectStayTier(tierIndex: number, setInputs: Dispatch<SetStateAction<Bu
 }
 
 export function StayTab({ plan, request, inputs, setInputs }: StayTabProps) {
+  const { language, t } = useLanguage();
+  const locale = language === 'hi' ? 'hi-IN' : 'en-IN';
   const nights = nightsForDays(request.days);
   const rooms = roomsForTravelers(request.travelers);
   const hotel = googleHotelsLink(request);
@@ -431,30 +419,26 @@ export function StayTab({ plan, request, inputs, setInputs }: StayTabProps) {
 
   return (
     <div className="space-y-5">
-      <SectionHeading
-        eyebrow="Stay"
-        title="Pick the stay that fits your day."
-        subtitle="Tap a tier to sync it with Cost and Final Budget. Room rates are approximate ranges, not live hotel inventory or quotes."
-      />
+      <SectionHeading eyebrow={t.stay.eyebrow} title={t.stay.title} subtitle={t.stay.subtitle} />
 
-      <section className="card p-4 sm:p-5" aria-label="Stay links">
+      <section className="card p-4 sm:p-5" aria-label={t.stay.eyebrow}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <p className="text-sm font-semibold text-ink">
-              {nights} night{nights === 1 ? '' : 's'} · {rooms} room{rooms === 1 ? '' : 's'} for {request.travelers} traveler{request.travelers === 1 ? '' : 's'}
+            <p className="text-sm font-semibold text-ink num">
+              {nights} {nights === 1 ? t.form.nightOne : t.form.nightMany} · {rooms} {rooms === 1 ? t.stay.roomOne : t.stay.roomMany} · {request.travelers} {request.travelers === 1 ? t.form.travelerOne : t.form.travelerMany}
             </p>
             <p className="mt-1 text-xs leading-relaxed text-muted">
-              You did not enter dates on the home screen. The Google Hotels link uses sample dates {formatStayDate(hotel.checkIn)} → {formatStayDate(hotel.checkOut)} and {request.travelers} adult{request.travelers === 1 ? '' : 's'}; change them there if needed.
+              {t.stay.sampleDatesNote(formatStayDate(hotel.checkIn, locale), formatStayDate(hotel.checkOut, locale), request.travelers)}
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
             <a href={hotel.url} target="_blank" rel="noopener noreferrer" className="btn btn-ocean min-h-10 px-3.5 text-xs">
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              Google Hotels
+              {t.stay.googleHotels}
             </a>
             <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost min-h-10 px-3.5 text-xs">
               <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-              Google Maps stays
+              {t.stay.mapsStays}
             </a>
           </div>
         </div>
@@ -478,14 +462,14 @@ export function StayTab({ plan, request, inputs, setInputs }: StayTabProps) {
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className={`chip ${selected ? 'bg-ocean text-white' : 'bg-mist text-muted'}`}>{tier.name}</span>
+                <span className={`chip ${selected ? 'bg-ocean text-white' : 'bg-mist text-muted'}`}>{t.stayNames[tier.name] ?? tier.name}</span>
                 {selected ? (
                   <span className="inline-flex items-center gap-1 text-xs font-semibold text-ocean">
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    Selected
+                    {t.selected}
                   </span>
                 ) : (
-                  <span className="text-[0.68rem] font-medium text-muted">Tap to choose</span>
+                  <span className="text-[0.68rem] font-medium text-muted">{t.stay.tapToChoose}</span>
                 )}
               </div>
 
@@ -496,18 +480,18 @@ export function StayTab({ plan, request, inputs, setInputs }: StayTabProps) {
               </p>
 
               <div className="mt-3 rounded-2xl border border-line bg-mist/55 p-3.5">
-                <p className="text-[0.64rem] font-bold tracking-[0.12em] text-muted uppercase">Room rate · approximate</p>
+                <p className="text-[0.64rem] font-bold tracking-[0.08em] text-muted uppercase">{t.stay.roomRateApprox}</p>
                 <p className="mt-1 font-display text-xl leading-tight font-extrabold text-ocean-deep num">
                   {formatINR(tier.roomRateMin)} – {formatINR(tier.roomRateMax)}
                 </p>
-                <p className="text-[0.68rem] text-muted">per room, per night (before taxes and offers)</p>
+                <p className="text-[0.68rem] text-muted">{t.stay.perRoomPerNight}</p>
                 <p className="mt-2 border-t border-line pt-2 text-xs leading-relaxed text-muted num">
-                  Your share: <span className="font-semibold text-ink">{formatINR(stayShare(tier))}</span> per person for {nights} night{nights === 1 ? '' : 's'}
+                  {t.stay.yourShare(formatINR(stayShare(tier)), nights)}
                 </p>
               </div>
 
               <p className="mt-3 text-xs leading-relaxed text-muted">
-                <span className="font-semibold text-ink">Best for: </span>
+                <span className="font-semibold text-ink">{t.stay.bestFor} </span>
                 {tier.bestFor}
               </p>
 
@@ -522,11 +506,11 @@ export function StayTab({ plan, request, inputs, setInputs }: StayTabProps) {
 
               <div className="mt-4 flex-1 space-y-2 border-t border-line pt-3 text-xs leading-relaxed">
                 <p className="text-muted">
-                  <span className="font-semibold text-ink">Rating check: </span>
+                  <span className="font-semibold text-ink">{t.stay.ratingCheck} </span>
                   {tier.ratingGuidance}
                 </p>
                 <p className="text-muted">
-                  <span className="font-semibold text-ink">Booking note: </span>
+                  <span className="font-semibold text-ink">{t.stay.bookingNote} </span>
                   {tier.bookingNote}
                 </p>
               </div>
@@ -548,18 +532,14 @@ export function StayTab({ plan, request, inputs, setInputs }: StayTabProps) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="font-display text-base font-bold text-ink">No stay — day trip or stay with friends</span>
-            {inputs.noStay && <span className="chip bg-ocean text-white">Selected</span>}
+            <span className="font-display text-base font-bold text-ink">{t.stay.noStayTitle}</span>
+            {inputs.noStay && <span className="chip bg-ocean text-white">{t.selected}</span>}
           </span>
-          <span className="mt-1 block text-xs leading-relaxed text-muted">
-            Sets the stay cost to ₹0 everywhere. Useful for a same-day trip or when you have your own place to stay. Base-trip costs only.
-          </span>
+          <span className="mt-1 block text-xs leading-relaxed text-muted">{t.stay.noStayDesc}</span>
         </span>
       </button>
 
-      <Notice tone="muted">
-        Room rates are planning ranges, not live prices or room availability. Compare final prices with taxes on Google Hotels, read recent reviews, and confirm check-in, cancellation and extra-bed rules directly with the property.
-      </Notice>
+      <Notice tone="muted">{t.stay.notice}</Notice>
     </div>
   );
 }
@@ -595,14 +575,15 @@ interface GuidesTabProps {
 }
 
 export function GuidesTab({ plan, request, recentGuides, dataSource }: GuidesTabProps) {
+  const { language, t } = useLanguage();
   const guides = recentGuides.filter((guide) => isSafeHttpUrl(guide.url));
-  const freshLinks = buildFreshResultLinks(request).filter((link) => isSafeHttpUrl(link.url));
+  const freshLinks = buildFreshResultLinks(request, language).filter((link) => isSafeHttpUrl(link.url));
   const primaryLinks = freshLinks.slice(0, 3);
   const bookingLinks = freshLinks.slice(3, 6);
 
   const officialLinks: QuickLink[] = [];
   const seenUrls = new Set<string>();
-  for (const link of [irctcLink(), ntesLink(), ...plan.officialLinks]) {
+  for (const link of [irctcLink(language), ntesLink(language), ...plan.officialLinks]) {
     if (!isSafeHttpUrl(link.url)) continue;
     const key = link.url.replace(/\/$/, '').toLowerCase();
     if (seenUrls.has(key)) continue;
@@ -612,24 +593,18 @@ export function GuidesTab({ plan, request, recentGuides, dataSource }: GuidesTab
 
   return (
     <div className="space-y-6">
-      <SectionHeading
-        eyebrow="Vlogs & sources"
-        title="Fresh guides, without made-up names."
-        subtitle="SafarEasy shows individual vlog or blog cards only when live Search Grounding returns real URLs. Otherwise, you get one-click pages sorted for fresh results."
-      />
+      <SectionHeading eyebrow={t.guides.eyebrow} title={t.guides.title} subtitle={t.guides.subtitle} />
 
       {guides.length > 0 ? (
-        <section className="card p-4 sm:p-5" aria-label="Verified live sources">
+        <section className="card p-4 sm:p-5" aria-label={t.guides.verifiedTitle}>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h3 className="font-display text-lg font-bold text-ink">Verified live sources</h3>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted">
-                These URLs came back from live Search Grounding for this trip. Open them to check current details.
-              </p>
+              <h3 className="font-display text-lg font-bold text-ink">{t.guides.verifiedTitle}</h3>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted">{t.guides.verifiedSubtitle}</p>
             </div>
             <span className="chip border border-emerald-200 bg-emerald-50 text-emerald-700">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              Grounded
+              {t.guides.groundedChip}
             </span>
           </div>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -648,7 +623,7 @@ export function GuidesTab({ plan, request, recentGuides, dataSource }: GuidesTab
                 <h4 className="mt-2.5 font-display text-base leading-snug font-bold text-ink group-hover:text-ocean-deep">{guide.title}</h4>
                 {guide.snippet && <p className="mt-1.5 flex-1 text-xs leading-relaxed text-muted">{guide.snippet}</p>}
                 <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-ocean">
-                  Open live source
+                  {t.guides.openLiveSource}
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
               </a>
@@ -658,7 +633,7 @@ export function GuidesTab({ plan, request, recentGuides, dataSource }: GuidesTab
       ) : (
         <section
           className="card overflow-hidden border-ocean/20 bg-gradient-to-br from-ocean/[0.065] via-white to-coral/[0.055] p-4 sm:p-5"
-          aria-label="Open fresh results"
+          aria-label={t.guides.openFreshTitle}
         >
           <div className="flex items-start gap-3">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-ocean text-white" aria-hidden="true">
@@ -666,14 +641,11 @@ export function GuidesTab({ plan, request, recentGuides, dataSource }: GuidesTab
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-display text-xl font-extrabold text-ocean-deep">Open fresh results</h3>
-                <span className="chip border border-ocean/15 bg-white/75 text-ocean">No invented vlogs</span>
+                <h3 className="font-display text-xl font-extrabold text-ocean-deep">{t.guides.openFreshTitle}</h3>
+                <span className="chip border border-ocean/15 bg-white/75 text-ocean">{t.guides.noInventedChip}</span>
               </div>
               <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-muted">
-                {dataSource === 'estimated'
-                  ? 'This plan is a fast AI estimate without web grounding, so there are no verified vlog URLs to show.'
-                  : 'No verified vlog or blog URLs came back for this plan.'}{' '}
-                We will not invent channel names, titles or publish dates. Use these real pages instead — they open fresh, live results for your route.
+                {dataSource === 'estimated' ? t.guides.openFreshEstimated : t.guides.openFreshNoUrls} {t.guides.openFreshCommon}
               </p>
             </div>
           </div>
@@ -728,21 +700,22 @@ export function GuidesTab({ plan, request, recentGuides, dataSource }: GuidesTab
       )}
 
       {/* Practical checklist */}
-      <section aria-label="Practical checklist">
+      <section aria-label={t.guides.checklistTitle}>
         <div className="mb-3">
-          <h3 className="font-display text-lg font-bold text-ink">Practical checklist</h3>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted">Three quick checks for packing, local scams and tickets. Add your own before leaving.</p>
+          <h3 className="font-display text-lg font-bold text-ink">{t.guides.checklistTitle}</h3>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted">{t.guides.checklistSubtitle}</p>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
           {plan.checklist.map((group, index) => {
             const Icon = CHECKLIST_ICON[index] ?? Backpack;
+            const title = t.checklistTitles[group.title] ?? group.title;
             return (
               <article key={group.title} className="card h-full p-4 print-break-avoid sm:p-5">
                 <div className="flex items-center gap-2.5">
                   <span className={`grid h-9 w-9 place-items-center rounded-xl ${CHECKLIST_STYLE[index] ?? CHECKLIST_STYLE[0]}`} aria-hidden="true">
                     <Icon className="h-4 w-4" />
                   </span>
-                  <h4 className="font-display text-base leading-snug font-bold text-ink">{group.title}</h4>
+                  <h4 className="font-display text-base leading-snug font-bold text-ink">{title}</h4>
                 </div>
                 <ul className="mt-3 space-y-2.5">
                   {group.items.map((item) => (
@@ -759,14 +732,14 @@ export function GuidesTab({ plan, request, recentGuides, dataSource }: GuidesTab
       </section>
 
       {/* Official links */}
-      <section className="card p-4 sm:p-5" aria-label="Official links">
+      <section className="card p-4 sm:p-5" aria-label={t.guides.officialTitle}>
         <div className="flex items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ocean/10 text-ocean" aria-hidden="true">
             <Wallet className="h-4 w-4" />
           </span>
           <div>
-            <h3 className="font-display text-lg font-bold text-ink">Verified official links</h3>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted">Stable booking, status and map pages. Open the official site to confirm current rules and fares.</p>
+            <h3 className="font-display text-lg font-bold text-ink">{t.guides.officialTitle}</h3>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted">{t.guides.officialSubtitle}</p>
           </div>
         </div>
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -790,9 +763,7 @@ export function GuidesTab({ plan, request, recentGuides, dataSource }: GuidesTab
         </div>
       </section>
 
-      <Notice tone="muted">
-        Search results change daily. SafarEasy does not control third-party pages and does not earn from these links. Always check that a booking site is official before you pay.
-      </Notice>
+      <Notice tone="muted">{t.guides.notice}</Notice>
     </div>
   );
 }

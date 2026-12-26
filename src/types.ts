@@ -1,3 +1,5 @@
+export type Language = 'hi' | 'en' | 'hinglish';
+
 export type TravelStyle = 'Budget' | 'Balanced' | 'Comfort';
 
 export type PlaceKind = 'City' | 'Town' | 'Village' | 'Temple' | 'Station' | 'Airport';
@@ -21,6 +23,7 @@ export interface TripRequest {
   budgetPerPerson: number;
   days: number;
   style: TravelStyle;
+  language?: Language;
 }
 
 export type TransportMode =
@@ -279,6 +282,7 @@ export interface PlanResponse {
   fallback?: FallbackInfo;
   cached?: boolean;
   model?: string;
+  language?: Language;
 }
 
 export type TabId = 'cost' | 'routes' | 'itinerary' | 'gems' | 'nearby' | 'stay' | 'guides' | 'final';

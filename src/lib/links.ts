@@ -1,4 +1,5 @@
-import type { QuickLink, TripRequest } from '../types.js';
+import type { Language, QuickLink, TripRequest } from '../types.js';
+import { getStrings } from '../i18n/translations.js';
 import { nightsForDays } from './trip.js';
 import { todayISO } from './format.js';
 
@@ -21,67 +22,74 @@ export function shortPlace(value: string): string {
   return city || stripped;
 }
 
-export function youtubeRecentLink(request: TripRequest): QuickLink {
+export function youtubeRecentLink(request: TripRequest, language?: Language): QuickLink {
+  const l = getStrings(language ?? request.language).links;
   const query = `${shortPlace(request.to)} travel vlog from ${shortPlace(request.from)}`;
   return {
-    label: 'Recent YouTube vlogs',
+    label: l.youtubeLabel,
     url: `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&sp=EgQIBRAB`,
-    note: 'Sorted by latest upload date. No vlog names are invented by SafarEasy.',
+    note: l.youtubeNote,
     icon: 'youtube',
   };
 }
 
-export function googleGuidesLink(request: TripRequest): QuickLink {
+export function googleGuidesLink(request: TripRequest, language?: Language): QuickLink {
+  const l = getStrings(language ?? request.language).links;
   const query = `${shortPlace(request.to)} travel guide from ${shortPlace(request.from)}`;
   return {
-    label: 'Google travel guides — past 3 months',
+    label: l.googleGuidesLabel,
     url: `https://www.google.com/search?q=${encodeURIComponent(query)}&tbs=qdr:m3`,
-    note: 'Fresh guides from the last 3 months.',
+    note: l.googleGuidesNote,
     icon: 'search',
   };
 }
 
-export function mapsReviewsLink(request: TripRequest): QuickLink {
+export function mapsReviewsLink(request: TripRequest, language?: Language): QuickLink {
+  const l = getStrings(language ?? request.language).links;
   return {
-    label: 'Google Maps reviews',
+    label: l.mapsReviewsLabel,
     url: `https://www.google.com/maps/search/${encodeURIComponent(`${shortPlace(request.to)} traveller reviews`)}`,
-    note: 'See recent photos, reviews and opening hours.',
+    note: l.mapsReviewsNote,
     icon: 'map',
   };
 }
 
-export function googleMapsRouteLink(request: TripRequest): QuickLink {
+export function googleMapsRouteLink(request: TripRequest, language?: Language): QuickLink {
+  const l = getStrings(language ?? request.language).links;
   return {
-    label: 'Google Maps route',
+    label: l.mapsRouteLabel,
     url: `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(request.from)}&destination=${encodeURIComponent(request.to)}&travelmode=transit`,
-    note: 'Check the current road route, traffic and transit options.',
+    note: l.mapsRouteNote,
     icon: 'route',
   };
 }
 
-export function redBusLink(request: TripRequest): QuickLink {
+export function redBusLink(request: TripRequest, language?: Language): QuickLink {
+  const l = getStrings(language ?? request.language).links;
   return {
-    label: 'RedBus search',
+    label: l.redBusLabel,
     url: `https://www.redbus.in/bus-tickets/${slugify(shortPlace(request.from))}-to-${slugify(shortPlace(request.to))}`,
-    note: 'Check today’s private and state bus options.',
+    note: l.redBusNote,
     icon: 'bus',
   };
 }
 
-export function irctcLink(): QuickLink {
+export function irctcLink(language?: Language): QuickLink {
+  const l = getStrings(language).links;
   return {
-    label: 'IRCTC train search',
+    label: l.irctcLabel,
     url: 'https://www.irctc.co.in/nget/train-search',
-    note: 'Official Indian Railways booking site.',
+    note: l.irctcNote,
     icon: 'train',
   };
 }
 
-export function ntesLink(): QuickLink {
+export function ntesLink(language?: Language): QuickLink {
+  const l = getStrings(language).links;
   return {
-    label: 'NTES train status',
+    label: l.ntesLabel,
     url: 'https://enquiry.indianrail.gov.in/ntes/',
-    note: 'Official live train running status and schedules.',
+    note: l.ntesNote,
     icon: 'train',
   };
 }
@@ -102,27 +110,29 @@ export function googleMapsStaysLink(request: TripRequest): string {
 }
 
 /** Links that never depend on AI grounding and always lead to live pages. */
-export function buildFreshResultLinks(request: TripRequest): QuickLink[] {
+export function buildFreshResultLinks(request: TripRequest, language?: Language): QuickLink[] {
+  const lang = language ?? request.language;
   return [
-    youtubeRecentLink(request),
-    googleGuidesLink(request),
-    mapsReviewsLink(request),
-    irctcLink(),
-    redBusLink(request),
-    googleMapsRouteLink(request),
-    ntesLink(),
+    youtubeRecentLink(request, lang),
+    googleGuidesLink(request, lang),
+    mapsReviewsLink(request, lang),
+    irctcLink(lang),
+    redBusLink(request, lang),
+    googleMapsRouteLink(request, lang),
+    ntesLink(lang),
   ];
 }
 
 /** Pre-filled links shown when the AI plan cannot be created. */
-export function buildFallbackLinks(request: TripRequest): QuickLink[] {
+export function buildFallbackLinks(request: TripRequest, language?: Language): QuickLink[] {
+  const lang = language ?? request.language;
   return [
-    { ...youtubeRecentLink(request), note: 'Open recent videos sorted by upload date.' },
-    { ...googleGuidesLink(request), note: 'Open travel guides from the past 3 months.' },
-    { ...mapsReviewsLink(request), note: 'Check live reviews and opening hours.' },
-    { ...irctcLink(), note: 'Verify trains, seats and fares on IRCTC.' },
-    { ...redBusLink(request), note: 'Verify buses, seats and fares on RedBus.' },
-    { ...googleMapsRouteLink(request), note: 'Check the live route and travel time.' },
+    youtubeRecentLink(request, lang),
+    googleGuidesLink(request, lang),
+    mapsReviewsLink(request, lang),
+    irctcLink(lang),
+    redBusLink(request, lang),
+    googleMapsRouteLink(request, lang),
   ];
 }
 

@@ -1,4 +1,5 @@
 import { Compass } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface LogoProps {
   onClick?: () => void;
@@ -7,6 +8,7 @@ interface LogoProps {
 }
 
 export function Logo({ onClick, compact = false, light = false }: LogoProps) {
+  const { t } = useLanguage();
   const content = (
     <>
       <span
@@ -26,8 +28,8 @@ export function Logo({ onClick, compact = false, light = false }: LogoProps) {
           Safar<span className="text-coral">Easy</span>
         </span>
         {!compact && (
-          <span className={`mt-1 text-[0.66rem] font-medium tracking-[0.16em] uppercase ${light ? 'text-white/65' : 'text-muted'}`}>
-            One calm plan
+          <span className={`mt-1 text-[0.66rem] font-medium tracking-[0.12em] ${light ? 'text-white/65' : 'text-muted'}`}>
+            {t.tagline}
           </span>
         )}
       </span>

@@ -3,6 +3,7 @@ import type { KeyboardEvent } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Building2, Landmark, LoaderCircle, MapPin, PenLine, Plane, Search, Train, Trees } from 'lucide-react';
 import type { PlaceKind, PlaceSuggestion } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface LocationInputProps {
   id: string;
@@ -39,6 +40,7 @@ function placeLabel(place: PlaceSuggestion): string {
 }
 
 export function LocationInput({ id, label, value, onChange, placeholder, error = false, describedBy }: LocationInputProps) {
+  const { t } = useLanguage();
   const listboxId = `${id}-listbox`;
   const [open, setOpen] = useState(false);
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
@@ -50,7 +52,7 @@ export function LocationInput({ id, label, value, onChange, placeholder, error =
 
   const trimmed = value.trim();
   const showList = open && trimmed.length >= 2;
-  const optionCount = suggestions.length + 1; // The final row is always "Use <typed text>".
+  const optionCount = suggestions.length + 1;
 
   useEffect(() => {
     return () => {
@@ -202,32 +204,32 @@ export function LocationInput({ id, label, value, onChange, placeholder, error =
         <div
           id={listboxId}
           role="listbox"
-          aria-label={`${label} suggestions`}
+          aria-label={t.location.suggestionsAria(label)}
           className="absolute top-[calc(100%+0.5rem)] right-0 left-0 z-50 max-h-[21rem] overflow-y-auto rounded-2xl border border-line bg-white p-2 shadow-[0_24px_60px_-22px_rgba(15,76,92,0.45)]"
         >
           {loading && suggestions.length === 0 && (
             <div className="flex items-center gap-2.5 px-3 py-2.5 text-sm text-muted">
               <LoaderCircle className="h-4 w-4 animate-spin text-ocean" aria-hidden="true" />
-              Looking up Indian cities, towns, temples and stations…
+              {t.location.searching}
             </div>
           )}
 
           {!loading && loadError && (
             <div className="px-3 py-2.5 text-xs leading-relaxed text-muted">
-              Live suggestions could not load right now. You can still type the place name and continue.
+              {t.location.loadError}
             </div>
           )}
 
           {!loading && !loadError && suggestions.length === 0 && (
             <div className="px-3 py-2.5 text-xs leading-relaxed text-muted">
-              No match in the live list. Use your typed text below — any place is allowed.
+              {t.location.empty}
             </div>
           )}
 
           {suggestions.map((place, index) => {
             const Icon = KIND_ICON[place.kind];
             const active = activeIndex === index;
-            const subtitle = [place.district, place.state].filter(Boolean).join(', ') || 'India';
+            const subtitle = [place.district, place.state].filter(Boolean).join(', ') || t.location.indiaFallback;
             return (
               <div
                 key={place.id}
@@ -247,7 +249,7 @@ export function LocationInput({ id, label, value, onChange, placeholder, error =
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-sm leading-5 font-semibold text-ink">{place.name}</span>
-                    <span className={`chip ${KIND_BADGE[place.kind]}`}>{place.kind}</span>
+                    <span className={`chip ${KIND_BADGE[place.kind]}`}>{t.placeKinds[place.kind]}</span>
                   </span>
                   <span className="mt-0.5 block text-xs leading-4 text-muted">{subtitle}</span>
                 </span>
@@ -270,8 +272,8 @@ export function LocationInput({ id, label, value, onChange, placeholder, error =
               <PenLine className="h-4 w-4" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm leading-5 font-semibold text-ink">Use “{trimmed}”</span>
-              <span className="mt-0.5 block text-xs leading-4 text-muted">Not listed? Continue with your own spelling.</span>
+              <span className="block truncate text-sm leading-5 font-semibold text-ink">{t.location.useTyped(trimmed)}</span>
+              <span className="mt-0.5 block text-xs leading-4 text-muted">{t.location.useTypedHint}</span>
             </span>
           </div>
         </div>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Check, Clock, Moon, Route, Sun } from 'lucide-react';
 import type { RouteOption, TransportMode, TripPlan, TripRequest } from '../../types';
 import { MODE_META, routeBestTags, routeOneWayPerPerson, routeRoundTripPerPerson } from '../../lib/trip';
+import { useLanguage } from '../../i18n/LanguageContext';
 import { formatDurationRange, formatINR } from '../../lib/format';
 import { MODE_ICON } from '../transportIcons';
 import { Notice, SectionHeading } from '../ui';
@@ -29,6 +30,7 @@ function RouteCard({
   isBestValue: boolean;
   onSelect: () => void;
 }) {
+  const { t } = useLanguage();
   const Icon = MODE_ICON[route.mode];
   const meta = MODE_META[route.mode];
   const oneWay = routeOneWayPerPerson(route);
@@ -39,7 +41,7 @@ function RouteCard({
       className={`card overflow-hidden transition-shadow print-break-avoid ${
         selected ? 'border-ocean/60 ring-2 ring-ocean/15' : ''
       }`}
-      aria-label={`${meta.label}: ${route.title}`}
+      aria-label={`${t.modes[route.mode]}: ${route.title}`}
     >
       <div className="p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -53,10 +55,10 @@ function RouteCard({
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="text-[0.68rem] font-bold tracking-[0.14em] text-muted uppercase">{meta.label}</span>
-                {isFastest && <span className="chip bg-sky-50 text-sky-700">fastest</span>}
-                {isBestValue && <span className="chip bg-emerald-50 text-emerald-700">best-value</span>}
-                {selected && <span className="chip bg-ocean text-white">In your budget</span>}
+                <span className="text-[0.68rem] font-bold tracking-[0.08em] text-muted uppercase">{t.modes[route.mode]}</span>
+                {isFastest && <span className="chip bg-sky-50 text-sky-700">{t.cost.fastest}</span>}
+                {isBestValue && <span className="chip bg-emerald-50 text-emerald-700">{t.cost.bestValue}</span>}
+                {selected && <span className="chip bg-ocean text-white">{t.routes.inYourBudget}</span>}
               </div>
               <h3 className="mt-1 font-display text-xl leading-snug font-bold text-ink">{route.title}</h3>
               <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">{route.summary}</p>
@@ -64,7 +66,7 @@ function RouteCard({
           </div>
 
           <div className="w-full rounded-2xl border border-line bg-mist/60 px-3.5 py-2.5 sm:w-auto sm:min-w-[11.5rem]">
-            <p className="text-[0.62rem] font-bold tracking-[0.12em] text-muted uppercase">Travel time (approx.)</p>
+            <p className="text-[0.62rem] font-bold tracking-[0.08em] text-muted uppercase">{t.routes.travelTimeApprox}</p>
             <p className="mt-0.5 flex items-center gap-1.5 font-display text-base leading-snug font-extrabold text-ocean-deep num">
               <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
               {formatDurationRange(route.durationMin, route.durationMax)}
@@ -74,14 +76,14 @@ function RouteCard({
         </div>
 
         <p className="mt-3 text-xs leading-relaxed text-muted">
-          <span className="font-semibold text-ink">Why this time:</span> {route.whyTime}
+          <span className="font-semibold text-ink">{t.routes.whyThisTime}</span> {route.whyTime}
         </p>
 
         {/* Corridor stepper */}
         <div className="mt-4">
-          <p className="flex items-center gap-1.5 text-[0.65rem] font-bold tracking-[0.12em] text-muted uppercase">
+          <p className="flex items-center gap-1.5 text-[0.65rem] font-bold tracking-[0.08em] text-muted uppercase">
             <Route className="h-3.5 w-3.5" aria-hidden="true" />
-            Route corridor
+            {t.routes.corridor}
           </p>
           <div className="no-scrollbar mt-2 overflow-x-auto pb-1">
             <ol className="flex min-w-max items-center gap-1.5">
@@ -115,8 +117,8 @@ function RouteCard({
           {/* Departure slots */}
           <div className="rounded-2xl border border-line bg-white p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-sm font-bold text-ink">Departure windows from {route.corridor[0]}</h4>
-              <span className="text-[0.65rem] font-semibold text-muted">Approx. times</span>
+              <h4 className="text-sm font-bold text-ink">{t.routes.departureWindowsFrom} {route.corridor[0]}</h4>
+              <span className="text-[0.65rem] font-semibold text-muted">{t.routes.approxTimes}</span>
             </div>
             <p className="mt-1 text-xs leading-relaxed text-muted">{route.departureWindow}</p>
 
@@ -124,7 +126,7 @@ function RouteCard({
               <div>
                 <p className="flex items-center gap-1.5 text-[0.68rem] font-bold tracking-wide text-amber-700 uppercase">
                   <Sun className="h-3.5 w-3.5" aria-hidden="true" />
-                  Morning
+                  {t.periods.Morning}
                 </p>
                 <ul className="mt-1.5 space-y-1.5">
                   {route.morning.map((slot, index) => (
@@ -141,7 +143,7 @@ function RouteCard({
               <div>
                 <p className="flex items-center gap-1.5 text-[0.68rem] font-bold tracking-wide text-indigo-700 uppercase">
                   <Moon className="h-3.5 w-3.5" aria-hidden="true" />
-                  Evening
+                  {t.periods.Evening}
                 </p>
                 <ul className="mt-1.5 space-y-1.5">
                   {route.evening.map((slot, index) => (
@@ -159,10 +161,10 @@ function RouteCard({
 
             <div className="mt-3 space-y-1.5 border-t border-line pt-3 text-xs leading-relaxed text-muted">
               <p>
-                <span className="font-semibold text-ink">Arrival note:</span> {route.arrivalNote}
+                <span className="font-semibold text-ink">{t.routes.arrivalNote}</span> {route.arrivalNote}
               </p>
               <p className="rounded-xl bg-ocean/[0.045] px-3 py-2 text-ocean-deep">
-                <span className="font-semibold">After you arrive:</span> {route.arrivalTip}
+                <span className="font-semibold">{t.routes.afterArrive}</span> {route.arrivalTip}
               </p>
             </div>
           </div>
@@ -170,10 +172,10 @@ function RouteCard({
           {/* Cost breakdown */}
           <div className="rounded-2xl border border-ocean/15 bg-gradient-to-br from-ocean/[0.055] to-white p-3.5">
             <div className="flex items-start justify-between gap-2">
-              <h4 className="text-sm font-bold text-ink">Fare breakdown</h4>
-              <span className="chip bg-white text-muted">Approx.</span>
+              <h4 className="text-sm font-bold text-ink">{t.routes.fareBreakdown}</h4>
+              <span className="chip bg-white text-muted">{t.approx}</span>
             </div>
-            <p className="mt-0.5 text-[0.68rem] text-muted">Per person · one-way → round trip</p>
+            <p className="mt-0.5 text-[0.68rem] text-muted">{t.routes.perPersonOneWayRound}</p>
 
             <ul className="mt-3 space-y-1.5 text-xs">
               {route.costItems.length > 0 ? (
@@ -185,7 +187,7 @@ function RouteCard({
                 ))
               ) : (
                 <li className="flex items-start justify-between gap-3">
-                  <span className="leading-relaxed text-muted">Approx. one-way fare</span>
+                  <span className="leading-relaxed text-muted">{t.cost.approxOneWayFare}</span>
                   <span className="shrink-0 font-semibold text-ink num">{formatINR(oneWay)}</span>
                 </li>
               )}
@@ -193,11 +195,11 @@ function RouteCard({
 
             <div className="mt-3 space-y-1.5 border-t border-ocean/15 pt-3 text-sm">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-muted">One-way total</span>
+                <span className="text-muted">{t.routes.oneWayTotal}</span>
                 <span className="font-semibold text-ink num">{formatINR(oneWay)}</span>
               </div>
               <div className="flex items-center justify-between gap-3 rounded-xl bg-ocean px-3 py-2 text-white">
-                <span className="text-xs font-semibold">Round trip × 2</span>
+                <span className="text-xs font-semibold">{t.routes.roundTripX2}</span>
                 <span className="font-display text-lg font-extrabold num">{formatINR(roundTrip)}</span>
               </div>
             </div>
@@ -206,9 +208,7 @@ function RouteCard({
       </div>
 
       <div className="flex flex-col gap-2 border-t border-line bg-mist/45 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <p className="text-[0.7rem] leading-relaxed text-muted">
-          Schedules and fares are approximate. Check the current timetable and seat availability before booking.
-        </p>
+        <p className="text-[0.7rem] leading-relaxed text-muted">{t.routes.footerNote}</p>
         <button
           type="button"
           aria-pressed={selected}
@@ -218,10 +218,10 @@ function RouteCard({
           {selected ? (
             <>
               <Check className="h-4 w-4" aria-hidden="true" />
-              Selected in Cost
+              {t.routes.selectedInCost}
             </>
           ) : (
-            'Use this route'
+            t.routes.useThisRoute
           )}
         </button>
       </div>
@@ -230,6 +230,7 @@ function RouteCard({
 }
 
 export function RoutesTab({ plan, request, selectedReachIndex, ownVehicle, onSelectRoute }: RoutesTabProps) {
+  const { t } = useLanguage();
   const [modeFilter, setModeFilter] = useState<ModeFilter>('all');
   const routes = plan.howToReach;
   const modes = Array.from(new Set(routes.map((route) => route.mode)));
@@ -241,14 +242,10 @@ export function RoutesTab({ plan, request, selectedReachIndex, ownVehicle, onSel
 
   return (
     <div className="space-y-4">
-      <SectionHeading
-        eyebrow="Routes & times"
-        title="Every practical way to get there."
-        subtitle={`For ${request.from} → ${request.to}. Core modes are always included: state bus, private bus, cab + bus, train and auto / shared. Flight appears only on longer trips with a destination airport.`}
-      />
+      <SectionHeading eyebrow={t.routes.eyebrow} title={t.routes.title} subtitle={t.routes.subtitle(request.from, request.to)} />
 
       {/* Mode filters */}
-      <div className="no-scrollbar -mx-1 overflow-x-auto px-1 pb-1" role="group" aria-label="Filter routes by mode">
+      <div className="no-scrollbar -mx-1 overflow-x-auto px-1 pb-1" role="group" aria-label={t.routes.eyebrow}>
         <div className="flex w-max gap-2">
           <button
             type="button"
@@ -258,7 +255,7 @@ export function RoutesTab({ plan, request, selectedReachIndex, ownVehicle, onSel
               activeFilter === 'all' ? 'border-ocean bg-ocean text-white' : 'border-line bg-white text-ink hover:border-ocean/35'
             }`}
           >
-            All <span className="num opacity-75">({routes.length})</span>
+            {t.routes.all} <span className="num opacity-75">({routes.length})</span>
           </button>
           {modes.map((mode) => {
             const Icon = MODE_ICON[mode];
@@ -275,7 +272,7 @@ export function RoutesTab({ plan, request, selectedReachIndex, ownVehicle, onSel
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                {MODE_META[mode].label} <span className="num opacity-75">({count})</span>
+                {t.modes[mode]} <span className="num opacity-75">({count})</span>
               </button>
             );
           })}
@@ -284,7 +281,7 @@ export function RoutesTab({ plan, request, selectedReachIndex, ownVehicle, onSel
 
       {activeFilter !== 'all' && (
         <p className="text-xs leading-relaxed text-muted" aria-live="polite">
-          Showing only <span className="font-semibold text-ink">{MODE_META[activeFilter].label}</span> details. Choose “All” to compare every mode.
+          {t.routes.filterNote(t.modes[activeFilter])}
         </p>
       )}
 
@@ -301,9 +298,7 @@ export function RoutesTab({ plan, request, selectedReachIndex, ownVehicle, onSel
         ))}
       </div>
 
-      <Notice tone="muted">
-        Departure and arrival times are approximate planning windows, not a timetable. Overnight services may arrive the next day. Always check live schedules, boarding points and fares with the operator or on IRCTC / RedBus / Google Maps.
-      </Notice>
+      <Notice tone="muted">{t.routes.notice}</Notice>
     </div>
   );
 }

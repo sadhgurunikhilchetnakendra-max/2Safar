@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { BudgetStatus } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 import { AlertCircle } from 'lucide-react';
 
 const TONE_CLASSES: Record<BudgetStatus['tone'], string> = {
@@ -15,10 +16,11 @@ const DOT_CLASSES: Record<BudgetStatus['tone'], string> = {
 };
 
 export function StatusPill({ status, className = '' }: { status: BudgetStatus; className?: string }) {
+  const { t } = useLanguage();
   return (
     <span className={`chip border ${TONE_CLASSES[status.tone]} ${className}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${DOT_CLASSES[status.tone]}`} aria-hidden="true" />
-      {status.label}
+      {t.status[status.label]}
     </span>
   );
 }

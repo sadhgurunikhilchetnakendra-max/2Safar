@@ -14,6 +14,7 @@ import {
   ownVehicleCost,
   routeRoundTripPerPerson,
 } from '../../lib/trip';
+import { useLanguage } from '../../i18n/LanguageContext';
 import { formatDurationRange, formatINR } from '../../lib/format';
 import { copyToClipboard } from '../../lib/clipboard';
 import { buildWhatsAppSummary } from '../../lib/summary';
@@ -31,11 +32,11 @@ interface FinalBudgetTabProps {
 
 type PresetId = 'lowest' | 'gov_premium' | 'train_auto' | 'own_vehicle';
 
-const PRESETS: { id: PresetId; label: string; hint: string; icon: LucideIcon }[] = [
-  { id: 'lowest', label: 'Lowest Cost', hint: 'Cheapest route + budget stay + minimal extras', icon: TrendingDown },
-  { id: 'gov_premium', label: 'Gov. Bus + Premium Stay', hint: 'State bus with the Comfort tier', icon: Bus },
-  { id: 'train_auto', label: 'Train + Auto / Local', hint: 'Train route with autos and local cabs', icon: Train },
-  { id: 'own_vehicle', label: 'Own Vehicle (Fuel + Toll)', hint: 'Drive yourself; fuel and tolls split by group', icon: Car },
+const PRESET_CONFIG: { id: PresetId; icon: LucideIcon }[] = [
+  { id: 'lowest', icon: TrendingDown },
+  { id: 'gov_premium', icon: Bus },
+  { id: 'train_auto', icon: Train },
+  { id: 'own_vehicle', icon: Car },
 ];
 
 const SELECTED_CARD = 'border-ocean bg-ocean/[0.05] ring-2 ring-ocean/15 shadow-[0_14px_30px_-24px_rgba(11,110,117,0.8)]';
@@ -202,6 +203,7 @@ function ReceiptRow({ label, basis, amount, highlight = false }: { label: string
 }
 
 export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, status }: FinalBudgetTabProps) {
+  const { language, t } = useLanguage();
   const [lastPreset, setLastPreset] = useState<PresetId | null>(null);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
 
@@ -234,61 +236,75 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
   const nights = budget.nights;
   const rooms = budget.rooms;
   const styleMultiplier = BUDGET_STYLE_MULTIPLIER[inputs.selectedBudgetStyle];
-  const food = FOOD_TIERS[inputs.foodTier] ?? FOOD_TIERS[2];
-  const local = LOCAL_TIERS[inputs.localTier] ?? LOCAL_TIERS[2];
+  const foodMeta = FOOD_TIERS[inputs.foodTier] ?? FOOD_TIERS[2];
+  const localMeta = LOCAL_TIERS[inputs.localTier] ?? LOCAL_TIERS[2];
+  const foodLabel = t.foodTiers[inputs.foodTier]?.label ?? foodMeta.label;
+  const localLabel = t.localTiers[inputs.localTier]?.label ?? localMeta.label;
   const stayShares = plan.stayTiers.map((tier) => Math.round((averageRoomRate(tier) * rooms * nights) / Math.max(1, request.travelers)));
 
-  const summary = buildWhatsAppSummary(request, plan, inputs, budget, status);
+  const summary = buildWhatsAppSummary(request, plan, inputs, budget, status, language);
 
   const handleCopy = async () => {
     const ok = await copyToClipboard(summary);
     setCopyState(ok ? 'copied' : 'failed');
   };
 
+  const categoryLabel = (key: string) =>
+    key === 'transport'
+      ? t.cost.rowTransport
+      : key === 'stay'
+        ? t.cost.rowStay
+        : key === 'food'
+          ? t.cost.rowFood
+          : key === 'local'
+            ? t.cost.rowLocal
+            : key === 'entries'
+              ? t.cost.rowEntries
+              : key === 'extension'
+                ? t.tabs.nearby
+                : `${t.cost.rowBuffer} ${inputs.bufferPercent}%`;
+
   const chartData = budget.categories.map((category) => ({
     key: category.key,
-    name: category.label,
+    name: categoryLabel(category.key),
     value: category.value,
     color: category.color,
   }));
   const chartHeight = Math.max(190, chartData.length * 38 + 42);
 
   const transportBasis = inputs.ownVehicle
-    ? `Own vehicle: fuel ${formatINR(own.fuelCost)} + tolls ${formatINR(own.tolls)} + parking ${formatINR(own.parking)} = ${formatINR(own.total)} ÷ ${request.travelers}`
+    ? `${formatINR(own.fuelCost)} + ${formatINR(own.tolls)} + ${formatINR(own.parking)} = ${formatINR(own.total)} ÷ ${request.travelers}`
     : selectedRoute
-      ? `${MODE_META[selectedRoute.mode].label} — ${formatINR(budget.routeOneWayPerPerson)} one-way × 2`
-      : 'No route selected';
+      ? `${t.modes[selectedRoute.mode]} — ${formatINR(budget.routeOneWayPerPerson)} × 2`
+      : t.cost.noRouteSelected;
 
   const comparison =
     status.difference === 0
-      ? 'Exactly on your target.'
+      ? t.final.exactTarget
       : status.difference < 0
-        ? `${formatINR(Math.abs(status.difference))} under your target per person.`
-        : `${formatINR(status.difference)} over your target per person.`;
+        ? t.final.underTarget(formatINR(Math.abs(status.difference)))
+        : t.final.overTarget(formatINR(status.difference));
 
   return (
     <div className="space-y-5">
-      <SectionHeading
-        eyebrow="Final budget"
-        title="Build the exact trip cost, step by step."
-        subtitle="Choose a quick combo or set each step yourself. Every change updates the charts, receipt and WhatsApp summary instantly. All amounts are approximate planning estimates."
-      />
+      <SectionHeading eyebrow={t.final.eyebrow} title={t.final.title} subtitle={t.final.subtitle} />
 
       {/* Quick presets */}
-      <section className="card p-4 sm:p-5" aria-label="Quick combo presets">
+      <section className="card p-4 sm:p-5" aria-label={t.final.quickCombos}>
         <div className="mb-3 flex items-start gap-2.5">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-ocean/10 text-ocean" aria-hidden="true">
             <Sparkles className="h-4 w-4" />
           </span>
           <div>
-            <h3 className="font-display text-lg font-bold text-ink">Quick combos</h3>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted">One click sets transport, stay, food, local travel and buffer. Any nearby days you added stay as they are.</p>
+            <h3 className="font-display text-lg font-bold text-ink">{t.final.quickCombos}</h3>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted">{t.final.quickCombosSub}</p>
           </div>
         </div>
         <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-          {PRESETS.map((preset) => {
+          {PRESET_CONFIG.map((preset) => {
             const Icon = preset.icon;
             const active = lastPreset === preset.id;
+            const text = t.final.presets[preset.id];
             return (
               <button
                 key={preset.id}
@@ -303,8 +319,8 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
                   <Icon className="h-4 w-4" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm leading-snug font-bold text-ink">{preset.label}</span>
-                  <span className="mt-1 block text-[0.7rem] leading-relaxed text-muted">{preset.hint}</span>
+                  <span className="block text-sm leading-snug font-bold text-ink">{text.label}</span>
+                  <span className="mt-1 block text-[0.7rem] leading-relaxed text-muted">{text.hint}</span>
                 </span>
               </button>
             );
@@ -318,9 +334,9 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
           <StepBadge step={1} />
           <div>
             <h3 id="final-step-1" className="font-display text-lg font-bold text-ink">
-              Transport route
+              {t.final.step1Title}
             </h3>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted">Pick one route, or drive yourself and split fuel, tolls and parking across travelers.</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted">{t.final.step1Sub}</p>
           </div>
         </div>
 
@@ -343,16 +359,16 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="text-sm leading-snug font-bold text-ink">{route.title}</span>
-                      <span className="chip bg-mist text-muted">{MODE_META[route.mode].label}</span>
+                      <span className="chip bg-mist text-muted">{t.modes[route.mode]}</span>
                     </span>
                     <span className="mt-1 block text-xs leading-relaxed text-muted">
-                      {formatDurationRange(route.durationMin, route.durationMax)} · one-way {formatINR(route.oneWayFarePerPerson)} × 2
+                      {formatDurationRange(route.durationMin, route.durationMax)} · {t.cost.oneWayPerPerson} {formatINR(route.oneWayFarePerPerson)} × 2
                     </span>
                   </span>
                   <RadioMark selected={selected} />
                 </span>
                 <span className="mt-2.5 flex items-center justify-between gap-3 border-t border-line/70 pt-2.5">
-                  <span className="text-[0.68rem] font-medium text-muted">Round trip per person · Approx.</span>
+                  <span className="text-[0.68rem] font-medium text-muted">{t.cost.roundTrip} · {t.approx}</span>
                   <span className="font-display text-base leading-none font-extrabold text-ocean-deep num">{formatINR(routeRoundTripPerPerson(route))}</span>
                 </span>
               </button>
@@ -371,17 +387,15 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="text-sm leading-snug font-bold text-ink">Own Vehicle (Fuel + Toll)</span>
-                  <span className="chip bg-mist text-muted">Built-in calculator</span>
+                  <span className="text-sm leading-snug font-bold text-ink">{t.final.ownVehicleTitle}</span>
+                  <span className="chip bg-mist text-muted">{t.final.builtInCalc}</span>
                 </span>
-                <span className="mt-1 block text-xs leading-relaxed text-muted">
-                  Round trip {own.roundTripKm} km · fuel + tolls + parking, split across {request.travelers}
-                </span>
+                <span className="mt-1 block text-xs leading-relaxed text-muted">{t.final.ownVehicleMeta(own.roundTripKm, request.travelers)}</span>
               </span>
               <RadioMark selected={inputs.ownVehicle} />
             </span>
             <span className="mt-2.5 flex items-center justify-between gap-3 border-t border-line/70 pt-2.5">
-              <span className="text-[0.68rem] font-medium text-muted">Estimated share per person · Approx.</span>
+              <span className="text-[0.68rem] font-medium text-muted">{t.final.estimatedShare}</span>
               <span className="font-display text-base leading-none font-extrabold text-ocean-deep num">{formatINR(own.perPerson)}</span>
             </span>
           </button>
@@ -391,65 +405,26 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
           <div className="mt-3 rounded-2xl border border-ocean/20 bg-ocean/[0.04] p-3.5 sm:p-4">
             <div className="flex items-center gap-2">
               <Fuel className="h-4 w-4 text-ocean" aria-hidden="true" />
-              <h4 className="text-sm font-bold text-ink">Fuel + toll calculator</h4>
+              <h4 className="text-sm font-bold text-ink">{t.final.calcTitle}</h4>
             </div>
-            <p className="mt-1 text-xs leading-relaxed text-muted">
-              Distance starts from the plan’s approximate road distance. Fuel price is an editable assumption, not a live pump rate. Tolls and parking are for the whole trip.
-            </p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">{t.final.calcDesc}</p>
             <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-5">
-              <NumberField
-                id="own-distance"
-                label="Distance (one-way km)"
-                suffix="km"
-                min={1}
-                step={5}
-                value={inputs.ownVehicleConfig.distanceKm}
-                onChange={(value) => updateOwnVehicle('distanceKm', value)}
-              />
-              <NumberField
-                id="own-fuel"
-                label="Fuel price (₹ / litre)"
-                suffix="₹"
-                step={1}
-                value={inputs.ownVehicleConfig.fuelPrice}
-                onChange={(value) => updateOwnVehicle('fuelPrice', value)}
-              />
-              <NumberField
-                id="own-mileage"
-                label="Mileage (km / litre)"
-                suffix="km/L"
-                min={1}
-                step={0.5}
-                value={inputs.ownVehicleConfig.mileage}
-                onChange={(value) => updateOwnVehicle('mileage', value)}
-              />
-              <NumberField
-                id="own-tolls"
-                label="Tolls (₹, round trip)"
-                suffix="₹"
-                step={10}
-                value={inputs.ownVehicleConfig.tolls}
-                onChange={(value) => updateOwnVehicle('tolls', value)}
-              />
-              <NumberField
-                id="own-parking"
-                label="Parking / other (₹)"
-                suffix="₹"
-                step={10}
-                value={inputs.ownVehicleConfig.parking}
-                onChange={(value) => updateOwnVehicle('parking', value)}
-              />
+              <NumberField id="own-distance" label={t.final.fieldDistance} suffix="km" min={1} step={5} value={inputs.ownVehicleConfig.distanceKm} onChange={(value) => updateOwnVehicle('distanceKm', value)} />
+              <NumberField id="own-fuel" label={t.final.fieldFuel} suffix="₹" step={1} value={inputs.ownVehicleConfig.fuelPrice} onChange={(value) => updateOwnVehicle('fuelPrice', value)} />
+              <NumberField id="own-mileage" label={t.final.fieldMileage} suffix="km/L" min={1} step={0.5} value={inputs.ownVehicleConfig.mileage} onChange={(value) => updateOwnVehicle('mileage', value)} />
+              <NumberField id="own-tolls" label={t.final.fieldTolls} suffix="₹" step={10} value={inputs.ownVehicleConfig.tolls} onChange={(value) => updateOwnVehicle('tolls', value)} />
+              <NumberField id="own-parking" label={t.final.fieldParking} suffix="₹" step={10} value={inputs.ownVehicleConfig.parking} onChange={(value) => updateOwnVehicle('parking', value)} />
             </div>
             <div className="mt-3 rounded-xl border border-ocean/15 bg-white/80 px-3.5 py-3 text-xs leading-relaxed text-muted num">
               <p>
-                Round trip <span className="font-semibold text-ink">{own.roundTripKm} km</span> · Fuel{' '}
-                <span className="font-semibold text-ink">{formatINR(own.fuelCost)}</span> + Tolls{' '}
-                <span className="font-semibold text-ink">{formatINR(own.tolls)}</span> + Parking{' '}
+                {t.cost.roundTrip} <span className="font-semibold text-ink">{own.roundTripKm} km</span> ·{' '}
+                <span className="font-semibold text-ink">{formatINR(own.fuelCost)}</span> +{' '}
+                <span className="font-semibold text-ink">{formatINR(own.tolls)}</span> +{' '}
                 <span className="font-semibold text-ink">{formatINR(own.parking)}</span> ={' '}
-                <span className="font-semibold text-ink">{formatINR(own.total)}</span> total.
+                <span className="font-semibold text-ink">{formatINR(own.total)}</span>
               </p>
               <p className="mt-1">
-                Split across {request.travelers}: <span className="font-bold text-ocean-deep">{formatINR(own.perPerson)} per person</span>. All figures rounded to the nearest rupee.
+                ÷ {request.travelers}: <span className="font-bold text-ocean-deep">{formatINR(own.perPerson)} / {t.perPerson}</span>
               </p>
             </div>
           </div>
@@ -462,9 +437,9 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
           <StepBadge step={2} />
           <div>
             <h3 id="final-step-2" className="font-display text-lg font-bold text-ink">
-              Hotel / stay tier
+              {t.final.step2Title}
             </h3>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted">Room cost is shared: {rooms} room{rooms === 1 ? '' : 's'} for {request.travelers} traveler{request.travelers === 1 ? '' : 's'}, {nights} night{nights === 1 ? '' : 's'}. Rates are approximate.</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted">{t.final.step2Sub(rooms, request.travelers, nights)}</p>
           </div>
         </div>
 
@@ -480,14 +455,14 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
                 className={`flex h-full flex-col rounded-2xl border p-3.5 text-left transition-all ${selected ? SELECTED_CARD : UNSELECTED_CARD}`}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <span className={`chip ${selected ? 'bg-ocean text-white' : 'bg-mist text-muted'}`}>{tier.name}</span>
+                  <span className={`chip ${selected ? 'bg-ocean text-white' : 'bg-mist text-muted'}`}>{t.stayNames[tier.name] ?? tier.name}</span>
                   <RadioMark selected={selected} />
                 </span>
                 <span className="mt-2 block text-sm leading-snug font-bold text-ink">{tier.label}</span>
                 <span className="mt-1 block flex-1 text-xs leading-relaxed text-muted">{tier.area}</span>
                 <span className="mt-2 block font-display text-lg leading-none font-extrabold text-ocean-deep num">
                   {formatINR(stayShares[index])}
-                  <span className="ml-1 font-sans text-[0.65rem] font-medium text-muted">/ person</span>
+                  <span className="ml-1 font-sans text-[0.65rem] font-medium text-muted">/ {t.perPerson}</span>
                 </span>
               </button>
             );
@@ -500,17 +475,17 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
             className={`flex h-full flex-col rounded-2xl border p-3.5 text-left transition-all ${inputs.noStay ? SELECTED_CARD : UNSELECTED_CARD}`}
           >
             <span className="flex items-center justify-between gap-2">
-              <span className={`chip ${inputs.noStay ? 'bg-ocean text-white' : 'bg-mist text-muted'}`}>No stay</span>
+              <span className={`chip ${inputs.noStay ? 'bg-ocean text-white' : 'bg-mist text-muted'}`}>{t.final.noStayChip}</span>
               <RadioMark selected={inputs.noStay} />
             </span>
             <span className="mt-2 flex items-center gap-1.5 text-sm leading-snug font-bold text-ink">
               <BedDouble className="h-4 w-4 text-ocean" aria-hidden="true" />
-              Day trip or own place
+              {t.final.noStayCardTitle}
             </span>
-            <span className="mt-1 block flex-1 text-xs leading-relaxed text-muted">Use this for a same-day trip or when you stay with friends or family.</span>
+            <span className="mt-1 block flex-1 text-xs leading-relaxed text-muted">{t.final.noStayCardDesc}</span>
             <span className="mt-2 block font-display text-lg leading-none font-extrabold text-ocean-deep num">
               {formatINR(0)}
-              <span className="ml-1 font-sans text-[0.65rem] font-medium text-muted">/ person</span>
+              <span className="ml-1 font-sans text-[0.65rem] font-medium text-muted">/ {t.perPerson}</span>
             </span>
           </button>
         </div>
@@ -522,16 +497,17 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
           <StepBadge step={3} />
           <div>
             <h3 id="final-step-3" className="font-display text-lg font-bold text-ink">
-              Food tier
+              {t.final.step3Title}
             </h3>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted">
-              Base estimate {formatINR(plan.foodPerPersonPerDay)} per person per day × {request.days} {request.days === 1 ? 'day' : 'days'} × {styleMultiplier}× style ({inputs.selectedBudgetStyle}) × the tier you pick.
+            <p className="mt-0.5 text-xs leading-relaxed text-muted num">
+              {formatINR(plan.foodPerPersonPerDay)} × {request.days} × {styleMultiplier}× ({t.styles[inputs.selectedBudgetStyle]})
             </p>
           </div>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           {FOOD_TIERS.map((tier, index) => {
             const selected = inputs.foodTier === index;
+            const info = t.foodTiers[index] ?? tier;
             return (
               <button
                 key={tier.id}
@@ -541,10 +517,10 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
                 className={`flex h-full flex-col rounded-2xl border p-3.5 text-left transition-all ${selected ? SELECTED_CARD : UNSELECTED_CARD}`}
               >
                 <span className="flex items-start justify-between gap-2">
-                  <span className="text-sm leading-snug font-bold text-ink">{tier.label}</span>
+                  <span className="text-sm leading-snug font-bold text-ink">{info.label}</span>
                   <RadioMark selected={selected} />
                 </span>
-                <span className="mt-1 block flex-1 text-xs leading-relaxed text-muted">{tier.hint}</span>
+                <span className="mt-1 block flex-1 text-xs leading-relaxed text-muted">{info.hint}</span>
                 <span className="mt-2 inline-flex w-fit chip bg-mist text-muted num">{tier.multiplier}×</span>
               </button>
             );
@@ -558,16 +534,17 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
           <StepBadge step={4} />
           <div>
             <h3 id="final-step-4" className="font-display text-lg font-bold text-ink">
-              Local travel tier
+              {t.final.step4Title}
             </h3>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted">
-              Base estimate {formatINR(plan.localTransportPerPersonPerDay)} per person per day × {request.days} {request.days === 1 ? 'day' : 'days'} × {styleMultiplier}× style ({inputs.selectedBudgetStyle}) × the tier you pick.
+            <p className="mt-0.5 text-xs leading-relaxed text-muted num">
+              {formatINR(plan.localTransportPerPersonPerDay)} × {request.days} × {styleMultiplier}× ({t.styles[inputs.selectedBudgetStyle]})
             </p>
           </div>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           {LOCAL_TIERS.map((tier, index) => {
             const selected = inputs.localTier === index;
+            const info = t.localTiers[index] ?? tier;
             return (
               <button
                 key={tier.id}
@@ -577,10 +554,10 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
                 className={`flex h-full flex-col rounded-2xl border p-3.5 text-left transition-all ${selected ? SELECTED_CARD : UNSELECTED_CARD}`}
               >
                 <span className="flex items-start justify-between gap-2">
-                  <span className="text-sm leading-snug font-bold text-ink">{tier.label}</span>
+                  <span className="text-sm leading-snug font-bold text-ink">{info.label}</span>
                   <RadioMark selected={selected} />
                 </span>
-                <span className="mt-1 block flex-1 text-xs leading-relaxed text-muted">{tier.hint}</span>
+                <span className="mt-1 block flex-1 text-xs leading-relaxed text-muted">{info.hint}</span>
                 <span className="mt-2 inline-flex w-fit chip bg-mist text-muted num">{tier.multiplier}×</span>
               </button>
             );
@@ -594,12 +571,12 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
           <StepBadge step={5} />
           <div>
             <h3 id="final-step-5" className="font-display text-lg font-bold text-ink">
-              Emergency buffer
+              {t.final.step5Title}
             </h3>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted">A cushion for delays, surge pricing, extra tea stops and small price changes. It is an exact percentage of your subtotal.</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted">{t.final.step5Sub}</p>
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Emergency buffer percentage">
+        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label={t.final.step5Title}>
           {BUFFER_OPTIONS.map((percent) => {
             const selected = inputs.bufferPercent === percent;
             return (
@@ -618,28 +595,24 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
           })}
         </div>
         <p className="mt-2.5 text-xs leading-relaxed text-muted num">
-          Current buffer: {formatINR(budget.bufferPerPerson)} per person · {formatINR(budget.bufferPerPerson * request.travelers)} for the group.
+          {t.final.currentBuffer(formatINR(budget.bufferPerPerson), formatINR(budget.bufferPerPerson * request.travelers))}
         </p>
       </section>
 
       <div className="grid gap-5 xl:grid-cols-[1.02fr_0.98fr]">
         {/* Visual allocation */}
-        <section className="card p-4 sm:p-5 print-break-avoid" aria-label="Cost allocation">
+        <section className="card p-4 sm:p-5 print-break-avoid" aria-label={t.final.allocationTitle}>
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h3 className="font-display text-lg font-bold text-ink">Allocation at a glance</h3>
-              <p className="mt-0.5 text-xs text-muted">Share of your per-person total, including nearby days and buffer</p>
+              <h3 className="font-display text-lg font-bold text-ink">{t.final.allocationTitle}</h3>
+              <p className="mt-0.5 text-xs text-muted">{t.final.allocationSub}</p>
             </div>
-            <span className="chip bg-mist text-muted">Per person</span>
+            <span className="chip bg-mist text-muted">{t.perPerson}</span>
           </div>
 
           {budget.categories.length > 0 ? (
             <>
-              <div
-                className="mt-4 flex h-5 w-full overflow-hidden rounded-full bg-mist"
-                role="img"
-                aria-label={`Cost split per person: ${budget.categories.map((category) => `${category.label} ${formatINR(category.value)}`).join(', ')}`}
-              >
+              <div className="mt-4 flex h-5 w-full overflow-hidden rounded-full bg-mist" role="img" aria-label={t.final.allocationTitle}>
                 {budget.categories.map((category) => (
                   <div
                     key={category.key}
@@ -659,7 +632,7 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
                     <li key={category.key} className="flex items-center justify-between gap-2 rounded-lg px-1.5 py-1 text-xs">
                       <span className="flex min-w-0 items-center gap-2">
                         <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ backgroundColor: category.color }} aria-hidden="true" />
-                        <span className="truncate text-muted">{category.label}</span>
+                        <span className="truncate text-muted">{categoryLabel(category.key)}</span>
                       </span>
                       <span className="shrink-0 font-semibold text-ink num">
                         {formatINR(category.value)} <span className="font-normal text-muted">· {percent}%</span>
@@ -671,33 +644,17 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
 
               <div className="mt-4 border-t border-line pt-3">
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <h4 className="text-sm font-bold text-ink">Per-person cost by category</h4>
-                  <span className="text-[0.65rem] font-semibold text-muted">Approx. ₹</span>
+                  <h4 className="text-sm font-bold text-ink">{t.final.byCategoryTitle}</h4>
+                  <span className="text-[0.65rem] font-semibold text-muted">{t.cost.colAmount}</span>
                 </div>
                 <div className="w-full" style={{ height: chartHeight }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 18, left: 2, bottom: 4 }}>
                       <CartesianGrid horizontal={false} stroke="#E2E8F0" strokeDasharray="3 3" />
-                      <XAxis
-                        type="number"
-                        tickFormatter={(value) => formatINR(Number(value))}
-                        tick={{ fontSize: 10, fill: '#64748B' }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        type="category"
-                        dataKey="name"
-                        width={96}
-                        tick={{ fontSize: 11, fill: '#334155' }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <Tooltip
-                        formatter={(value) => formatINR(Number(value))}
-                        contentStyle={{ borderRadius: 12, border: '1px solid #E2E8F0', fontSize: 12, boxShadow: '0 12px 24px -16px rgba(15,76,92,.4)' }}
-                      />
-                      <Bar dataKey="value" name="Per person" radius={[0, 6, 6, 0]} barSize={16} isAnimationActive={false}>
+                      <XAxis type="number" tickFormatter={(value) => formatINR(Number(value))} tick={{ fontSize: 10, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                      <YAxis type="category" dataKey="name" width={104} tick={{ fontSize: 11, fill: '#334155' }} axisLine={false} tickLine={false} />
+                      <Tooltip formatter={(value) => formatINR(Number(value))} contentStyle={{ borderRadius: 12, border: '1px solid #E2E8F0', fontSize: 12, boxShadow: '0 12px 24px -16px rgba(15,76,92,.4)' }} />
+                      <Bar dataKey="value" name={t.perPerson} radius={[0, 6, 6, 0]} barSize={16} isAnimationActive={false}>
                         {chartData.map((entry) => (
                           <Cell key={entry.key} fill={entry.color} />
                         ))}
@@ -708,70 +665,58 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
               </div>
             </>
           ) : (
-            <p className="mt-6 rounded-2xl border border-dashed border-line bg-mist/50 px-4 py-8 text-center text-sm text-muted">
-              No costs at these settings. Add a route, stay or food tier to see the split.
-            </p>
+            <p className="mt-6 rounded-2xl border border-dashed border-line bg-mist/50 px-4 py-8 text-center text-sm text-muted">{t.final.noCosts}</p>
           )}
         </section>
 
         {/* Receipt */}
-        <section className="card p-4 sm:p-5 print-break-avoid" aria-label="Combined receipt">
+        <section className="card p-4 sm:p-5 print-break-avoid" aria-label={t.final.receiptTitle}>
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h3 className="font-display text-lg font-bold text-ink">Combined receipt</h3>
+              <h3 className="font-display text-lg font-bold text-ink">{t.final.receiptTitle}</h3>
               <p className="mt-0.5 text-xs text-muted">
-                {budget.totalDays} {budget.totalDays === 1 ? 'day' : 'days'} · {request.travelers} traveler{request.travelers === 1 ? '' : 's'} · {inputs.selectedBudgetStyle} style
+                {budget.totalDays} {budget.totalDays === 1 ? t.form.dayOne : t.form.dayMany} · {request.travelers} {request.travelers === 1 ? t.form.travelerOne : t.form.travelerMany} · {t.styles[inputs.selectedBudgetStyle]}
               </p>
             </div>
-            <span className="chip bg-mist text-muted">Approx.</span>
+            <span className="chip bg-mist text-muted">{t.approx}</span>
           </div>
 
           <div className="mt-2 divide-y divide-line/80">
-            <ReceiptRow label="Transport (round trip)" basis={transportBasis} amount={budget.transportPerPerson} />
+            <ReceiptRow label={`${t.cost.rowTransport} (${t.cost.rowTransportSub})`} basis={transportBasis} amount={budget.transportPerPerson} />
             <ReceiptRow
-              label="Stay (room share)"
+              label={`${t.cost.rowStay} (${t.cost.rowStaySub})`}
               basis={
                 inputs.noStay || !selectedTier
-                  ? 'No stay selected'
-                  : `${selectedTier.name} — ${formatINR(averageRoomRate(selectedTier))}/room × ${rooms} room${rooms === 1 ? '' : 's'} ÷ ${request.travelers} × ${nights} night${nights === 1 ? '' : 's'}`
+                  ? t.cost.noStaySelected
+                  : `${t.stayNames[selectedTier.name] ?? selectedTier.name} — ${formatINR(averageRoomRate(selectedTier))} × ${rooms} ÷ ${request.travelers} × ${nights}`
               }
               amount={budget.stayPerPerson}
             />
-            <ReceiptRow
-              label="Food"
-              basis={`${food.label} (${food.multiplier}×) × ${styleMultiplier}× style × ${request.days} ${request.days === 1 ? 'day' : 'days'}`}
-              amount={budget.foodPerPerson}
-            />
-            <ReceiptRow
-              label="Local travel"
-              basis={`${local.label} (${local.multiplier}×) × ${styleMultiplier}× style × ${request.days} ${request.days === 1 ? 'day' : 'days'}`}
-              amount={budget.localPerPerson}
-            />
-            <ReceiptRow label="Entries & activities" basis={`Base estimate ${formatINR(plan.entriesPerPerson)} × ${styleMultiplier}× style`} amount={budget.entriesPerPerson} />
+            <ReceiptRow label={t.cost.rowFood} basis={`${foodLabel} (${foodMeta.multiplier}×) × ${styleMultiplier}× × ${request.days}`} amount={budget.foodPerPerson} />
+            <ReceiptRow label={t.cost.rowLocal} basis={`${localLabel} (${localMeta.multiplier}×) × ${styleMultiplier}× × ${request.days}`} amount={budget.localPerPerson} />
+            <ReceiptRow label={t.cost.rowEntries} basis={`${formatINR(plan.entriesPerPerson)} × ${styleMultiplier}×`} amount={budget.entriesPerPerson} />
             {budget.extensions.map((extension) => (
               <ReceiptRow
                 key={extension.id}
-                label={`+1 day: ${extension.name}`}
-                basis={`Stay ${formatINR(extension.items.stayPerPerson)} + Food ${formatINR(extension.items.foodPerPerson)} + Local ${formatINR(extension.items.localTransportPerPerson)} + Entry ${formatINR(extension.items.entryPerPerson)}`}
+                label={`${t.tabs.nearby}: ${extension.name}`}
+                basis={`${formatINR(extension.items.stayPerPerson)} + ${formatINR(extension.items.foodPerPerson)} + ${formatINR(extension.items.localTransportPerPerson)} + ${formatINR(extension.items.entryPerPerson)}`}
                 amount={extension.perPerson}
               />
             ))}
-            <ReceiptRow label="Subtotal" basis="Transport + stay + food + local travel + entries + nearby days" amount={budget.subtotalPerPerson} />
-            <ReceiptRow label={`Emergency buffer (${inputs.bufferPercent}%)`} basis={`${formatINR(budget.subtotalPerPerson)} × ${inputs.bufferPercent}%`} amount={budget.bufferPerPerson} />
+            <ReceiptRow label={t.cost.rowSubtotal} basis={t.cost.rowSubtotalSub} amount={budget.subtotalPerPerson} />
+            <ReceiptRow label={`${t.cost.rowBuffer} (${inputs.bufferPercent}%)`} basis={`${formatINR(budget.subtotalPerPerson)} × ${inputs.bufferPercent}%`} amount={budget.bufferPerPerson} />
           </div>
 
           <div className="mt-3 rounded-2xl bg-ocean p-4 text-white">
             <div className="flex items-end justify-between gap-3">
               <div>
-                <p className="text-[0.65rem] font-bold tracking-[0.14em] text-white/70 uppercase">Total per person</p>
-                <p className="mt-0.5 text-xs text-white/75">Subtotal + buffer · all inclusive</p>
+                <p className="text-[0.65rem] font-bold tracking-[0.12em] text-white/70 uppercase">{t.final.totalPerPerson}</p>
+                <p className="mt-0.5 text-xs text-white/75">{t.cost.rowTotalPerPersonSub}</p>
               </div>
               <p className="font-display text-3xl leading-none font-extrabold num">{formatINR(budget.totalPerPerson)}</p>
             </div>
             <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/20 pt-3 text-sm">
-              <span className="text-white/80">
-                Group total ({request.travelers} traveler{request.travelers === 1 ? '' : 's'})
-              </span>
+              <span className="text-white/80">{t.final.groupTotalLabel} ({request.travelers})</span>
               <span className="font-display text-lg font-extrabold num">{formatINR(budget.groupTotal)}</span>
             </div>
           </div>
@@ -779,31 +724,27 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
           <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5">
             <StatusPill status={status} />
             <p className="text-xs leading-relaxed text-muted">
-              Target {formatINR(request.budgetPerPerson)}/person. {comparison}
+              {t.cost.targetLabel} {formatINR(request.budgetPerPerson)}/{t.perPerson}. {comparison}
             </p>
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2.5">
             <button type="button" onClick={handleCopy} className="btn btn-ocean">
               {copyState === 'copied' ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
-              {copyState === 'copied' ? 'Summary copied!' : 'Copy summary'}
+              {copyState === 'copied' ? t.final.summaryCopied : t.final.copySummary}
             </button>
             <button type="button" onClick={() => window.print()} className="btn btn-ghost no-print">
               <Printer className="h-4 w-4" aria-hidden="true" />
-              Print / Save PDF
+              {t.dashboard.printPdf}
             </button>
           </div>
           <p className="mt-2 text-[0.7rem] leading-relaxed text-muted" aria-live="polite">
-            {copyState === 'failed'
-              ? 'Clipboard access failed. Select the summary from the receipt above, or try again in a secure browser tab.'
-              : 'Copy summary gives you a WhatsApp-ready message with all selected costs and the approximate-fare note.'}
+            {copyState === 'failed' ? t.final.copyFailedHint : t.final.copyHint}
           </p>
         </section>
       </div>
 
-      <Notice tone="muted">
-        All fares, room rates, food allowances and entry fees are approximate planning estimates, rounded to the nearest rupee. Nothing here is a live quote, a seat count, room inventory or a booking. Verify before you pay, and add your own shopping budget if needed.
-      </Notice>
+      <Notice tone="muted">{t.final.notice}</Notice>
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PlanResponse, TripRequest } from './types';
+import type { Language, PlanResponse, TripRequest } from './types';
+import { useLanguage } from './i18n/LanguageContext';
+import { getStrings } from './i18n/translations';
 import { buildTripKey, sanitizeTripRequest } from './lib/trip';
 import { buildFallbackLinks } from './lib/links';
 import { Home } from './components/Home';
@@ -9,7 +11,8 @@ import { Dashboard } from './components/Dashboard';
 
 type View = 'home' | 'loading' | 'dashboard' | 'fallback';
 
-function createClientFallback(request: TripRequest, debugStatus: string, debugReason: string, reason: string): PlanResponse {
+function createClientFallback(request: TripRequest, debugStatus: string, debugReason: string, reason: string, language: Language): PlanResponse {
+  const strings = getStrings(language);
   return {
     plan: null,
     dataSource: 'fallback',
@@ -18,10 +21,11 @@ function createClientFallback(request: TripRequest, debugStatus: string, debugRe
     recentSources: [],
     debugStatus,
     debugReason,
+    language,
     fallback: {
-      title: 'We could not build your plan right now',
+      title: strings.fallback.defaultTitle,
       reason,
-      links: buildFallbackLinks(request),
+      links: buildFallbackLinks(request, language),
     },
   };
 }
@@ -56,6 +60,7 @@ function writeSessionCache(key: string, response: PlanResponse): void {
 }
 
 export default function App() {
+  const { language, t } = useLanguage();
   const [view, setView] = useState<View>('home');
   const [request, setRequest] = useState<TripRequest | null>(null);
   const [response, setResponse] = useState<PlanResponse | null>(null);
@@ -69,8 +74,9 @@ export default function App() {
     };
   }, []);
 
-  const requestPlan = useCallback(async (rawRequest: TripRequest, options: { skipCache?: boolean } = {}) => {
-    const clean = sanitizeTripRequest(rawRequest);
+  const requestPlan = useCallback(async (rawRequest: TripRequest, options: { skipCache?: boolean; langOverride?: Language } = {}) => {
+    const activeLang = options.langOverride ?? language;
+    const clean = sanitizeTripRequest({ ...rawRequest, language: activeLang });
     if (!clean) return;
 
     requestControllerRef.current?.abort();
@@ -119,7 +125,8 @@ export default function App() {
             clean,
             'client_bad_response',
             `The server returned a non-JSON response (HTTP ${res.status}).`,
-            'The planner server sent an unexpected reply. Please retry in a moment, or use the live links below.',
+            getStrings(activeLang).fallback.badResponseReason,
+            activeLang,
           ),
         );
         setView('fallback');
@@ -133,12 +140,13 @@ export default function App() {
         const reason = isRateLimited
           ? payload.error || 'Too many requests. Please wait a minute and try again.'
           : payload.error || `The planner server returned HTTP ${res.status}.`;
-        setResponse(createClientFallback(clean, isRateLimited ? 'client_rate_limited' : `http_${res.status}`, reason, reason));
+        setResponse(createClientFallback(clean, isRateLimited ? 'client_rate_limited' : `http_${res.status}`, reason, reason, activeLang));
         setView('fallback');
         return;
       }
 
       if (payload.usedFallbackLinksOnly || !payload.plan) {
+        const strings = getStrings(activeLang);
         const fallbackResponse: PlanResponse = {
           plan: null,
           dataSource: 'fallback',
@@ -147,10 +155,11 @@ export default function App() {
           recentSources: [],
           debugStatus: payload.debugStatus || 'fallback',
           debugReason: payload.debugReason || 'The server did not return a usable plan.',
+          language: payload.language ?? activeLang,
           fallback: payload.fallback ?? {
-            title: 'We could not build your plan right now',
-            reason: 'The AI planner did not return a plan. The live links below still work.',
-            links: buildFallbackLinks(clean),
+            title: strings.fallback.defaultTitle,
+            reason: strings.fallback.defaultReason,
+            links: buildFallbackLinks(clean, activeLang),
           },
         };
         setResponse(fallbackResponse);
@@ -169,6 +178,7 @@ export default function App() {
         debugReason: payload.debugReason,
         cached: Boolean(payload.cached),
         model: payload.model,
+        language: payload.language ?? activeLang,
       };
       writeSessionCache(key, ready);
       setResponse(ready);
@@ -182,12 +192,13 @@ export default function App() {
           clean,
           'client_network_error',
           error instanceof Error ? error.message : 'Network request failed.',
-          'Your browser could not reach the SafarEasy server. Check your internet connection and try again, or use the live links below.',
+          t.fallback.networkErrorReason,
+          activeLang,
         ),
       );
       setView('fallback');
     }
-  }, []);
+  }, [language, t.fallback.networkErrorReason]);
 
   const handleHome = useCallback(() => {
     requestControllerRef.current?.abort();
@@ -207,7 +218,7 @@ export default function App() {
         response={response}
         request={request}
         onRetry={() => {
-          void requestPlan(request, { skipCache: true });
+          void requestPlan(request, { skipCache: true, langOverride: language });
         }}
         onEdit={handleHome}
         onHome={handleHome}
@@ -223,7 +234,10 @@ export default function App() {
         response={response}
         request={request}
         onEdit={(nextRequest) => {
-          void requestPlan(nextRequest);
+          void requestPlan(nextRequest, { langOverride: language });
+        }}
+        onRegenerateLanguage={(nextLang) => {
+          void requestPlan(request, { skipCache: true, langOverride: nextLang });
         }}
         onHome={handleHome}
       />
@@ -235,7 +249,7 @@ export default function App() {
       initialRequest={initialRequest}
       pending={false}
       onSubmit={(nextRequest) => {
-        void requestPlan(nextRequest);
+        void requestPlan(nextRequest, { langOverride: language });
       }}
     />
   );

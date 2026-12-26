@@ -67,14 +67,16 @@ export function sanitizeTripRequest(input: unknown): TripRequest | null {
   const budgetPerPerson = clampInt(raw.budgetPerPerson, 5000, 500, 500000);
   const days = clampInt(raw.days, 3, 1, 14);
   const style: TravelStyle = raw.style === 'Budget' || raw.style === 'Comfort' ? raw.style : 'Balanced';
+  const language = raw.language === 'en' || raw.language === 'hinglish' || raw.language === 'hi' ? raw.language : 'hi';
 
-  return { from, to, travelers, budgetPerPerson, days, style };
+  return { from, to, travelers, budgetPerPerson, days, style, language };
 }
 
 /** Stable cache key shared by the browser and the server. */
 export function buildTripKey(request: TripRequest): string {
   const part = (value: string) => value.toLowerCase().replace(/\s+/g, ' ').trim();
-  return `safareasy:v5:${part(request.from)}|${part(request.to)}|${request.travelers}|${request.budgetPerPerson}|${request.days}|${request.style}`;
+  const lang = request.language === 'en' || request.language === 'hinglish' || request.language === 'hi' ? request.language : 'hi';
+  return `safareasy:v6:${lang}:${part(request.from)}|${part(request.to)}|${request.travelers}|${request.budgetPerPerson}|${request.days}|${request.style}`;
 }
 
 export function nightsForDays(days: number): number {

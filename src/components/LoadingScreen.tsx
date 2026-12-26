@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Compass, LoaderCircle } from 'lucide-react';
 import type { TripRequest } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 import { formatINR } from '../lib/format';
 
 interface LoadingScreenProps {
@@ -9,19 +10,14 @@ interface LoadingScreenProps {
 }
 
 export function LoadingScreen({ request }: LoadingScreenProps) {
+  const { t } = useLanguage();
   const reduceMotion = useReducedMotion();
   const [step, setStep] = useState(0);
-  const steps = [
-    `Mapping the route from ${request.from.split(',')[0]} to ${request.to.split(',')[0]}`,
-    'Comparing bus, train, cab and auto options',
-    'Shaping a calm day-by-day pace with local food and stays',
-    'Doing the budget math carefully',
-  ];
+  const steps = t.loading.steps(request.from.split(',')[0], request.to.split(',')[0]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setStep((previous) => Math.min(previous + 1, steps.length - 1)), 2600);
     return () => window.clearInterval(timer);
-    // The step list is derived from the request and stays stable for this screen.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -45,9 +41,9 @@ export function LoadingScreen({ request }: LoadingScreenProps) {
           )}
         </div>
 
-        <h1 className="mt-5 font-display text-xl font-extrabold text-ocean-deep sm:text-2xl">Building one calm plan…</h1>
+        <h1 className="mt-5 font-display text-xl font-extrabold text-ocean-deep sm:text-2xl">{t.loading.title}</h1>
         <p className="mt-1.5 text-sm leading-relaxed text-muted">
-          {request.days} {request.days === 1 ? 'day' : 'days'} · {request.travelers} {request.travelers === 1 ? 'traveler' : 'travelers'} · target {formatINR(request.budgetPerPerson)} per person
+          {request.days} {request.days === 1 ? t.form.dayOne : t.form.dayMany} · {request.travelers} {request.travelers === 1 ? t.form.travelerOne : t.form.travelerMany} · {formatINR(request.budgetPerPerson)} {t.perPerson}
         </p>
 
         <div className="mt-6 rounded-2xl border border-line bg-mist/70 px-4 py-4 text-left" aria-live="polite">
@@ -55,9 +51,7 @@ export function LoadingScreen({ request }: LoadingScreenProps) {
             <LoaderCircle className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-ocean" aria-hidden="true" />
             <div className="min-w-0">
               <p className="text-sm font-semibold text-ink">{steps[step]}</p>
-              <p className="mt-1 text-xs leading-relaxed text-muted">
-                This can take a few seconds. SafarEasy first tries live web sources, then falls back to a fast AI estimate.
-              </p>
+              <p className="mt-1 text-xs leading-relaxed text-muted">{t.loading.note}</p>
             </div>
           </div>
           <div className="mt-4 flex gap-1.5" aria-hidden="true">
@@ -70,9 +64,7 @@ export function LoadingScreen({ request }: LoadingScreenProps) {
           </div>
         </div>
 
-        <p className="mt-4 text-[0.7rem] leading-relaxed text-muted">
-          All fares, timings and tariffs are approximate. Nothing is booked by SafarEasy.
-        </p>
+        <p className="mt-4 text-[0.7rem] leading-relaxed text-muted">{t.loading.subtitle}</p>
       </motion.div>
     </div>
   );

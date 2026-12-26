@@ -405,7 +405,13 @@ function normalizeStops(raw: unknown, request: TripRequest, destination: string)
     if (!name) return;
     const rawPeriod = cleanText(item.period, '', 20).toLowerCase();
     const period: DayStop['period'] =
-      rawPeriod === 'morning' ? 'Morning' : rawPeriod === 'afternoon' ? 'Afternoon' : rawPeriod === 'evening' ? 'Evening' : defaultPeriods[Math.min(index, 2)];
+      rawPeriod === 'morning' || rawPeriod === 'subah' || rawPeriod === 'सुबह'
+        ? 'Morning'
+        : rawPeriod === 'afternoon' || rawPeriod === 'dopahar' || rawPeriod === 'दोपहर'
+          ? 'Afternoon'
+          : rawPeriod === 'evening' || rawPeriod === 'shaam' || rawPeriod === 'शाम'
+            ? 'Evening'
+            : defaultPeriods[Math.min(index, 2)];
     stops.push({
       period,
       name,
@@ -501,11 +507,12 @@ function normalizeStayTiers(raw: unknown, request: TripRequest): StayTier[] {
     const key = name.toLowerCase().replace(/[^a-z]/g, '');
     const byName = rawTiers.findIndex((item, i) => {
       if (usedIndices.has(i)) return false;
-      const itemKey = cleanText(item.name, '', 40).toLowerCase().replace(/[^a-z]/g, '');
-      if (!itemKey) return false;
-      if (itemKey === key) return true;
-      if (key === 'midrange' && itemKey.includes('mid')) return true;
-      return itemKey.includes(key);
+      const rawName = cleanText(item.name, '', 40).toLowerCase();
+      const itemKey = rawName.replace(/[^a-z]/g, '');
+      if (key === 'budget' && (itemKey.includes('budget') || rawName.includes('बजट') || rawName.includes('सस्त'))) return true;
+      if (key === 'midrange' && (itemKey.includes('mid') || rawName.includes('मिड') || rawName.includes('मध्यम'))) return true;
+      if (key === 'comfort' && (itemKey.includes('comfort') || rawName.includes('कम्फर्ट') || rawName.includes('कम्फ़र्ट') || rawName.includes('आराम'))) return true;
+      return itemKey.length > 0 && itemKey === key;
     });
     if (byName !== -1) {
       usedIndices.add(byName);
@@ -633,9 +640,9 @@ function normalizeChecklist(raw: unknown): ChecklistGroup[] {
 
   const usedIndices = new Set<number>();
   const matchKeywords = [
-    ['packing', 'weather'],
-    ['local', 'scam', 'tip'],
-    ['ticket', 'darshan'],
+    ['packing', 'weather', 'पैकिंग', 'मौसम', 'mausam'],
+    ['local', 'scam', 'tip', 'लोकल', 'स्कैम', 'सावधान', 'savdhan'],
+    ['ticket', 'darshan', 'टिकट', 'दर्शन'],
   ];
 
   const matchGroup = (index: number): UnknownRecord => {

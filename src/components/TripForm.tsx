@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowRight, ChevronDown, IndianRupee, LoaderCircle } from 'lucide-react';
 import type { TravelStyle, TripRequest } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 import { BUDGET_STYLES, nightsForDays, sanitizeTripRequest } from '../lib/trip';
 import { LocationInput } from './LocationInput';
 
@@ -31,6 +32,7 @@ const TRAVELER_OPTIONS = Array.from({ length: 30 }, (_, index) => index + 1);
 const DAY_OPTIONS = Array.from({ length: 14 }, (_, index) => index + 1);
 
 export function TripForm({ initial, submitLabel, onSubmit, idPrefix, pending = false, compact = false }: TripFormProps) {
+  const { language, t } = useLanguage();
   const [from, setFrom] = useState(initial?.from ?? '');
   const [to, setTo] = useState(initial?.to ?? '');
   const [travelers, setTravelers] = useState(initial?.travelers ?? 2);
@@ -53,15 +55,15 @@ export function TripForm({ initial, submitLabel, onSubmit, idPrefix, pending = f
     const cleanFrom = from.replace(/\s+/g, ' ').trim();
     const cleanTo = to.replace(/\s+/g, ' ').trim();
 
-    if (cleanFrom.length < 2) nextErrors.from = 'Enter a starting city, town, station or temple.';
-    if (cleanTo.length < 2) nextErrors.to = 'Enter a destination city, town, station or temple.';
+    if (cleanFrom.length < 2) nextErrors.from = t.form.errFrom;
+    if (cleanTo.length < 2) nextErrors.to = t.form.errTo;
     if (cleanFrom.length >= 2 && cleanTo.length >= 2 && cleanFrom.toLowerCase() === cleanTo.toLowerCase()) {
-      nextErrors.to = 'Destination must be different from origin.';
+      nextErrors.to = t.form.errSamePlace;
     }
 
     const budgetNumber = Number(budget);
     if (!budget || !Number.isFinite(budgetNumber) || budgetNumber < 500 || budgetNumber > 500000) {
-      nextErrors.budget = 'Enter a budget between ₹500 and ₹5,00,000 per person.';
+      nextErrors.budget = t.form.errBudget;
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -69,9 +71,9 @@ export function TripForm({ initial, submitLabel, onSubmit, idPrefix, pending = f
       return;
     }
 
-    const request = sanitizeTripRequest({ from: cleanFrom, to: cleanTo, travelers, budgetPerPerson: budgetNumber, days, style });
+    const request = sanitizeTripRequest({ from: cleanFrom, to: cleanTo, travelers, budgetPerPerson: budgetNumber, days, style, language });
     if (!request) {
-      setErrors({ general: 'Please check the trip details and try again.' });
+      setErrors({ general: t.form.errGeneral });
       return;
     }
 
@@ -85,13 +87,13 @@ export function TripForm({ initial, submitLabel, onSubmit, idPrefix, pending = f
         <div>
           <LocationInput
             id={`${idPrefix}-from`}
-            label="From"
+            label={t.form.from}
             value={from}
             onChange={(next) => {
               setFrom(next);
               if (errors.from || errors.general) setErrors((previous) => ({ ...previous, from: undefined, general: undefined }));
             }}
-            placeholder="Starting city, town or station"
+            placeholder={t.form.fromPlaceholder}
             error={Boolean(errors.from)}
             describedBy={errors.from ? `${idPrefix}-from-error` : undefined}
           />
@@ -105,13 +107,13 @@ export function TripForm({ initial, submitLabel, onSubmit, idPrefix, pending = f
         <div>
           <LocationInput
             id={`${idPrefix}-to`}
-            label="To"
+            label={t.form.to}
             value={to}
             onChange={(next) => {
               setTo(next);
               if (errors.to || errors.general) setErrors((previous) => ({ ...previous, to: undefined, general: undefined }));
             }}
-            placeholder="Destination city, town or temple"
+            placeholder={t.form.toPlaceholder}
             error={Boolean(errors.to)}
             describedBy={errors.to ? `${idPrefix}-to-error` : undefined}
           />
@@ -126,7 +128,7 @@ export function TripForm({ initial, submitLabel, onSubmit, idPrefix, pending = f
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
           <label htmlFor={`${idPrefix}-travelers`} className="s-label">
-            Travelers
+            {t.form.travelers}
           </label>
           <div className="relative">
             <select
@@ -137,7 +139,7 @@ export function TripForm({ initial, submitLabel, onSubmit, idPrefix, pending = f
             >
               {TRAVELER_OPTIONS.map((count) => (
                 <option key={count} value={count}>
-                  {count} {count === 1 ? 'traveler' : 'travelers'}
+                  {count} {count === 1 ? t.form.travelerOne : t.form.travelerMany}
                 </option>
               ))}
             </select>
@@ -147,7 +149,7 @@ export function TripForm({ initial, submitLabel, onSubmit, idPrefix, pending = f
 
         <div>
           <label htmlFor={`${idPrefix}-budget`} className="s-label">
-            Budget per person in ₹
+            {t.form.budgetLabel}
           </label>
           <div className="relative">
             <IndianRupee className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ocean" aria-hidden="true" />
@@ -157,7 +159,7 @@ export function TripForm({ initial, submitLabel, onSubmit, idPrefix, pending = f
               inputMode="numeric"
               autoComplete="off"
               className="field num pl-9"
-              placeholder="e.g. 8000"
+              placeholder={t.form.budgetPlaceholder}
               value={budget}
               onChange={(event) => handleBudget(event.target.value)}
               aria-invalid={Boolean(errors.budget)}
@@ -170,14 +172,14 @@ export function TripForm({ initial, submitLabel, onSubmit, idPrefix, pending = f
             </p>
           ) : (
             <p id={`${idPrefix}-budget-hint`} className="mt-1.5 text-[0.7rem] leading-4 text-muted">
-              ₹500 – ₹5,00,000 per person
+              {t.form.budgetHint}
             </p>
           )}
         </div>
 
         <div>
           <label htmlFor={`${idPrefix}-days`} className="s-label">
-            Days
+            {t.form.days}
           </label>
           <div className="relative">
             <select
@@ -188,21 +190,21 @@ export function TripForm({ initial, submitLabel, onSubmit, idPrefix, pending = f
             >
               {DAY_OPTIONS.map((count) => (
                 <option key={count} value={count}>
-                  {count} {count === 1 ? 'day' : 'days'}
+                  {count} {count === 1 ? t.form.dayOne : t.form.dayMany}
                 </option>
               ))}
             </select>
             <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
           </div>
           <p className="mt-1.5 text-[0.7rem] leading-4 text-muted num">
-            {nights} {nights === 1 ? 'night' : 'nights'} for costing
+            {nights} {nights === 1 ? t.form.nightOne : t.form.nightMany} {t.form.nightsForCosting}
           </p>
         </div>
       </div>
 
       <div>
         <p id={`${idPrefix}-style-label`} className="s-label">
-          Travel style
+          {t.form.styleLabel}
         </p>
         <div role="group" aria-labelledby={`${idPrefix}-style-label`} className="flex flex-wrap gap-2">
           {BUDGET_STYLES.map((option) => {
@@ -219,7 +221,7 @@ export function TripForm({ initial, submitLabel, onSubmit, idPrefix, pending = f
                     : 'border-line bg-white text-ink hover:border-ocean/40 hover:bg-ocean/5'
                 }`}
               >
-                {option}
+                {t.styles[option]}
                 <span className={`num text-[0.68rem] font-semibold ${active ? 'text-white/75' : 'text-muted'}`}>
                   {STYLE_HINTS[option]}
                 </span>
@@ -228,7 +230,7 @@ export function TripForm({ initial, submitLabel, onSubmit, idPrefix, pending = f
           })}
         </div>
         <p className="mt-2 text-[0.7rem] leading-4 text-muted">
-          Style scales food, local travel and entries. Transport and stay follow your chosen route and tier.
+          {t.form.styleNote}
         </p>
       </div>
 
@@ -242,7 +244,7 @@ export function TripForm({ initial, submitLabel, onSubmit, idPrefix, pending = f
         {pending ? (
           <>
             <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden="true" />
-            Building your plan…
+            {t.form.building}
           </>
         ) : (
           <>
