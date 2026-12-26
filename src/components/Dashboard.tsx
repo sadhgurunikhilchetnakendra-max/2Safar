@@ -3,31 +3,26 @@ import type { KeyboardEvent } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
-  ArrowRight,
-  ArrowUpRight,
   BedDouble,
   Calculator,
   CalendarDays,
   Copy,
   Gem,
+  ImageDown,
   Pencil,
   PlayCircle,
   PlusCircle,
   Printer,
   Route as RouteIcon,
-  ShieldCheck,
-  Sparkles,
-  Sun,
-  Users,
   Wallet,
   X,
 } from 'lucide-react';
 import type { BudgetInputs, Language, PlanResponse, TabId, TripPlan, TripRequest } from '../types';
 import { useLanguage } from '../i18n/LanguageContext';
 import { getLanguageLabel } from '../i18n/translations';
+import { getInteractiveStrings } from '../i18n/interactiveStrings';
+import { detectTripMood } from '../lib/themeMood';
 import { budgetStatus, computeBudget, defaultBudgetInputs } from '../lib/trip';
-import { formatINR } from '../lib/format';
-import { shortPlace } from '../lib/links';
 import { copyToClipboard } from '../lib/clipboard';
 import { buildWhatsAppSummary } from '../lib/summary';
 import { Logo } from './Logo';
@@ -37,6 +32,9 @@ import { CostTab } from './tabs/CostTab';
 import { RoutesTab } from './tabs/RoutesTab';
 import { FinalBudgetTab } from './tabs/FinalBudgetTab';
 import { GemsTab, GuidesTab, ItineraryTab, NearbyTab, StayTab } from './tabs/PlanTabs';
+import { TicketHero } from './interactive/TicketHero';
+import { BudgetThermostat } from './interactive/BudgetThermostat';
+import { PostcardModal } from './interactive/PostcardModal';
 
 const TAB_CONFIG: { id: TabId; icon: LucideIcon }[] = [
   { id: 'cost', icon: Wallet },
@@ -49,12 +47,6 @@ const TAB_CONFIG: { id: TabId; icon: LucideIcon }[] = [
   { id: 'final', icon: Calculator },
 ];
 
-const BOTTOM_TONE: Record<'ok' | 'warning' | 'over', string> = {
-  ok: 'border-emerald-300/25 bg-emerald-400/15 text-emerald-100',
-  warning: 'border-amber-300/30 bg-amber-400/15 text-amber-100',
-  over: 'border-red-300/30 bg-red-400/20 text-red-100',
-};
-
 interface DashboardProps {
   plan: TripPlan;
   response: PlanResponse;
@@ -66,14 +58,17 @@ interface DashboardProps {
 
 export function Dashboard({ plan, response, request, onEdit, onRegenerateLanguage, onHome }: DashboardProps) {
   const { language, t } = useLanguage();
+  const s = getInteractiveStrings(language);
   const reduceMotion = useReducedMotion();
   const [inputs, setInputs] = useState<BudgetInputs>(() => defaultBudgetInputs(plan, request));
   const [activeTab, setActiveTab] = useState<TabId>('cost');
   const [editOpen, setEditOpen] = useState(false);
+  const [postcardOpen, setPostcardOpen] = useState(false);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const contentRef = useRef<HTMLElement | null>(null);
   const didMountRef = useRef(false);
 
+  const mood = useMemo(() => detectTripMood(request, plan), [request, plan]);
   const budget = useMemo(() => computeBudget(plan, request, inputs), [plan, request, inputs]);
   const status = useMemo(() => budgetStatus(budget.totalPerPerson, request.budgetPerPerson), [budget.totalPerPerson, request.budgetPerPerson]);
   const summary = useMemo(() => buildWhatsAppSummary(request, plan, inputs, budget, status, language), [request, plan, inputs, budget, status, language]);
@@ -148,7 +143,7 @@ export function Dashboard({ plan, response, request, onEdit, onRegenerateLanguag
           />
         );
       case 'itinerary':
-        return <ItineraryTab plan={plan} request={request} />;
+        return <ItineraryTab plan={plan} request={request} inputs={inputs} setInputs={setInputs} />;
       case 'gems':
         return <GemsTab plan={plan} request={request} />;
       case 'nearby':
@@ -159,19 +154,31 @@ export function Dashboard({ plan, response, request, onEdit, onRegenerateLanguag
         return <GuidesTab plan={plan} request={request} recentGuides={response.recentGuides} dataSource={response.dataSource} />;
       case 'final':
       default:
-        return <FinalBudgetTab plan={plan} request={request} inputs={inputs} setInputs={setInputs} budget={budget} status={status} />;
+        return (
+          <FinalBudgetTab
+            plan={plan}
+            request={request}
+            inputs={inputs}
+            setInputs={setInputs}
+            budget={budget}
+            status={status}
+            onOpenPostcard={() => setPostcardOpen(true)}
+          />
+        );
     }
   };
 
-  const estimatedBadge = response.dataSource === 'estimated';
-
   return (
-    <div className="app-shell min-h-dvh bg-mist pb-32 print:bg-white print:pb-0">
+    <div data-mood={mood} className="app-shell mood-shell min-h-dvh pb-36 print:bg-white print:pb-0">
       <header className="mx-auto w-full max-w-6xl px-4 pt-5 sm:px-6 sm:pt-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Logo onClick={onHome} compact />
           <div className="no-print flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
             <LanguageSwitcher compact />
+            <button type="button" onClick={() => setPostcardOpen(true)} className="btn btn-ghost min-h-10 px-3 text-xs sm:px-3.5" aria-label={s.ticket.postcardBtn}>
+              <ImageDown className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden md:inline">{s.ticket.postcardBtn}</span>
+            </button>
             <button type="button" onClick={handleCopy} className="btn btn-ghost min-h-10 px-3 text-xs sm:px-3.5" aria-label={t.dashboard.copySummary} aria-live="polite">
               {copyState === 'copied' ? <CheckIcon /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
               <span className="hidden sm:inline">{copyLabel}</span>
@@ -210,75 +217,17 @@ export function Dashboard({ plan, response, request, onEdit, onRegenerateLanguag
           </div>
         )}
 
-        {/* Results hero with data-source badge at the very top */}
-        <section className="hero-ocean relative mt-4 rounded-[1.6rem] p-5 text-white shadow-[0_28px_60px_-34px_rgba(15,76,92,0.9)] sm:p-7" aria-label={t.dashboard.yourPlan}>
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            {estimatedBadge ? (
-              <p className="inline-flex max-w-full items-start gap-2 rounded-2xl border border-white/25 bg-white/15 px-3 py-1.5 text-[0.72rem] leading-snug font-semibold text-white backdrop-blur-sm sm:rounded-full sm:items-center">
-                <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 sm:mt-0" aria-hidden="true" />
-                <span>{t.dashboard.estimatedBadge}</span>
-              </p>
-            ) : (
-              <p className="inline-flex max-w-full items-start gap-2 rounded-2xl border border-white/25 bg-white/15 px-3 py-1.5 text-[0.72rem] leading-snug font-semibold text-white backdrop-blur-sm sm:rounded-full sm:items-center">
-                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 sm:mt-0" aria-hidden="true" />
-                <span>{response.recentGuides.length > 0 ? t.dashboard.groundedBadge : t.dashboard.groundedNoUrlsBadge}</span>
-              </p>
-            )}
-            {response.cached && <span className="chip border border-white/20 bg-white/10 text-white/80">{t.dashboard.cachedChip}</span>}
-          </div>
-
-          <div className="mt-4">
-            <p className="text-[0.65rem] font-bold tracking-[0.16em] text-white/70 uppercase">{t.dashboard.yourPlan}</p>
-            <h1 className="mt-1.5 font-display text-[1.7rem] leading-[1.16] font-extrabold tracking-[-0.025em] sm:text-4xl">
-              {shortPlace(request.from)}{' '}
-              <span className="mx-1 inline-block text-coral" aria-hidden="true">
-                →
-              </span>{' '}
-              {shortPlace(request.to)}
-            </h1>
-          </div>
-
-          <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium text-white/90">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 num">
-              <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-              {budget.totalDays} {budget.totalDays === 1 ? t.form.dayOne : t.form.dayMany}
-              {budget.extensionDays > 0 ? ` (${budget.baseDays} + ${budget.extensionDays} ${t.dashboard.nearbySuffix})` : ''}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 num">
-              <Users className="h-3.5 w-3.5" aria-hidden="true" />
-              {request.travelers} {request.travelers === 1 ? t.form.travelerOne : t.form.travelerMany}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 num">
-              <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
-              {formatINR(request.budgetPerPerson)} {t.dashboard.targetPerPerson}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 num">
-              <RouteIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              {plan.distanceKm} {t.dashboard.approxKm}
-            </span>
-          </div>
-
-          <p className="mt-4 max-w-3xl text-sm leading-relaxed text-white/85">{plan.summary}</p>
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <p className="flex items-start gap-2 text-xs leading-relaxed text-white/75">
-              <Sun className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-200" aria-hidden="true" />
-              <span>
-                <span className="font-semibold text-white/90">{t.dashboard.bestTime} </span>
-                {plan.bestTime}
-              </span>
-            </p>
-            {estimatedBadge && (
-              <button
-                type="button"
-                onClick={() => setActiveTab('guides')}
-                className="no-print inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[0.7rem] font-semibold text-white transition-colors hover:bg-white/20 sm:self-auto"
-              >
-                {t.dashboard.openQuickLinks}
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        </section>
+        {/* Digital Yatra Pass Hero with mood backdrop & interactive stubs */}
+        <TicketHero
+          plan={plan}
+          response={response}
+          request={request}
+          inputs={inputs}
+          budget={budget}
+          mood={mood}
+          onOpenGuides={() => setActiveTab('guides')}
+          onOpenPostcard={() => setPostcardOpen(true)}
+        />
       </header>
 
       {/* Edit search panel */}
@@ -372,43 +321,30 @@ export function Dashboard({ plan, response, request, onEdit, onRegenerateLanguag
         </AnimatePresence>
       </main>
 
-      {/* Floating sticky bottom budget bar */}
-      <div className="no-print fixed inset-x-0 bottom-0 z-40 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-2xl border border-white/15 bg-ocean-deep px-3.5 py-3 text-white shadow-[0_26px_50px_-20px_rgba(15,76,92,0.85)] sm:px-4">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span className="text-[0.6rem] font-bold tracking-[0.12em] text-white/65 uppercase">{t.dashboard.perPersonApprox}</span>
-              <span className="text-[0.65rem] text-white/65 num">{t.dashboard.group} {formatINR(budget.groupTotal)}</span>
-            </div>
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-display text-xl leading-none font-extrabold num sm:text-2xl">{formatINR(budget.totalPerPerson)}</span>
-              <span className={`chip border text-[0.62rem] ${BOTTOM_TONE[status.tone]}`}>
-                <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
-                {t.status[status.label]}
-              </span>
-            </div>
-          </div>
-          {activeTab !== 'final' ? (
-            <button
-              type="button"
-              onClick={() => setActiveTab('final')}
-              className="btn min-h-11 shrink-0 rounded-full bg-coral px-3.5 text-xs font-bold text-white shadow-[0_12px_24px_-14px_rgba(238,88,55,0.9)] hover:bg-coral-dark sm:px-4"
-            >
-              {t.dashboard.finalBudgetBtn}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="btn min-h-11 shrink-0 rounded-full bg-white px-3.5 text-xs font-bold text-ocean-deep hover:bg-white/90 sm:px-4"
-            >
-              {copyState === 'copied' ? t.dashboard.copied : t.dashboard.copyShort}
-              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      </div>
+      {/* Interactive Budget Thermostat Dock */}
+      <BudgetThermostat
+        plan={plan}
+        request={request}
+        inputs={inputs}
+        setInputs={setInputs}
+        budget={budget}
+        status={status}
+        activeTab={activeTab}
+        onGoFinal={() => setActiveTab('final')}
+        onCopy={handleCopy}
+        copyState={copyState}
+      />
+
+      {/* Shareable Canvas Postcard Modal */}
+      <PostcardModal
+        open={postcardOpen}
+        onClose={() => setPostcardOpen(false)}
+        request={request}
+        plan={plan}
+        budget={budget}
+        mood={mood}
+        styleLabel={t.styles[inputs.selectedBudgetStyle]}
+      />
     </div>
   );
 }

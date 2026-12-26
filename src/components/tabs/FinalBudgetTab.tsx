@@ -20,6 +20,7 @@ import { copyToClipboard } from '../../lib/clipboard';
 import { buildWhatsAppSummary } from '../../lib/summary';
 import { MODE_ICON } from '../transportIcons';
 import { Notice, SectionHeading, StatusPill, StepBadge } from '../ui';
+import { GroupSplitCard } from '../interactive/GroupSplitCard';
 
 interface FinalBudgetTabProps {
   plan: TripPlan;
@@ -28,6 +29,7 @@ interface FinalBudgetTabProps {
   setInputs: Dispatch<SetStateAction<BudgetInputs>>;
   budget: BudgetBreakdown;
   status: BudgetStatus;
+  onOpenPostcard: () => void;
 }
 
 type PresetId = 'lowest' | 'gov_premium' | 'train_auto' | 'own_vehicle';
@@ -202,7 +204,7 @@ function ReceiptRow({ label, basis, amount, highlight = false }: { label: string
   );
 }
 
-export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, status }: FinalBudgetTabProps) {
+export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, status, onOpenPostcard }: FinalBudgetTabProps) {
   const { language, t } = useLanguage();
   const [lastPreset, setLastPreset] = useState<PresetId | null>(null);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
@@ -743,6 +745,8 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
           </p>
         </section>
       </div>
+
+      <GroupSplitCard request={request} budget={budget} onOpenPostcard={onOpenPostcard} />
 
       <Notice tone="muted">{t.final.notice}</Notice>
     </div>

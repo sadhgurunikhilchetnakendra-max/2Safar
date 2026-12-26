@@ -1,7 +1,6 @@
 import type { Dispatch, KeyboardEvent, SetStateAction } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
-  Backpack,
   BedDouble,
   Bus,
   Check,
@@ -15,95 +14,41 @@ import {
   Plus,
   Route,
   Search,
-  ShieldAlert,
   ShieldCheck,
   Sparkles,
-  Ticket,
   Train,
   Users,
   Utensils,
   Wallet,
 } from 'lucide-react';
-import type { BudgetBreakdown, BudgetInputs, DayStop, GuideCard, NearbyPlace, QuickLink, StayTier, TripPlan, TripRequest } from '../../types';
+import type { BudgetBreakdown, BudgetInputs, GuideCard, NearbyPlace, QuickLink, StayTier, TripPlan, TripRequest } from '../../types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { buildFreshResultLinks, googleHotelsLink, googleMapsStaysLink, irctcLink, ntesLink } from '../../lib/links';
 import { formatINR, hostnameOf } from '../../lib/format';
 import { averageRoomRate, extensionPerPerson, isSafeHttpUrl, nightsForDays, roomsForTravelers } from '../../lib/trip';
 import { EmptyState, Notice, SectionHeading } from '../ui';
+import { SunArcTimeline } from '../interactive/SunArcTimeline';
+import { InteractiveChecklist } from '../interactive/InteractiveChecklist';
 
 /* ================================ Itinerary ================================ */
 
-const PERIOD_BADGE: Record<DayStop['period'], string> = {
-  Morning: 'border-amber-200 bg-amber-50 text-amber-800',
-  Afternoon: 'border-sky-200 bg-sky-50 text-sky-700',
-  Evening: 'border-indigo-200 bg-indigo-50 text-indigo-700',
-};
-
-export function ItineraryTab({ plan, request }: { plan: TripPlan; request: TripRequest }) {
+export function ItineraryTab({
+  plan,
+  request,
+  inputs,
+  setInputs,
+}: {
+  plan: TripPlan;
+  request: TripRequest;
+  inputs: BudgetInputs;
+  setInputs: Dispatch<SetStateAction<BudgetInputs>>;
+}) {
   const { t } = useLanguage();
-  const days = plan.itinerary;
 
   return (
     <div className="space-y-5">
       <SectionHeading eyebrow={t.itinerary.eyebrow} title={t.itinerary.title} subtitle={t.itinerary.subtitle(request.days)} />
-
-      <div className="relative">
-        {days.map((day, dayIndex) => (
-          <div key={day.day} className="relative pb-5 pl-10 last:pb-0 sm:pl-12">
-            {dayIndex < days.length - 1 && (
-              <span className="absolute top-8 bottom-0 left-[13px] border-l-2 border-dotted border-ocean/35 sm:left-[15px]" aria-hidden="true" />
-            )}
-            <span className="absolute top-2 left-0 z-10 grid h-7 w-7 place-items-center rounded-full bg-ocean text-xs font-bold text-white shadow-[0_8px_16px_-8px_rgba(11,110,117,0.9)] ring-4 ring-mist num sm:h-8 sm:w-8 sm:text-sm">
-              {day.day}
-            </span>
-
-            <article className="card p-4 print-break-avoid sm:p-5">
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                <span className="chip bg-ocean/10 text-ocean">{t.itinerary.dayPrefix} {day.day}</span>
-                <h3 className="font-display text-lg leading-snug font-bold text-ink sm:text-xl">{day.title}</h3>
-              </div>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted">{day.theme}</p>
-
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                <p className="flex items-start gap-2 rounded-xl border border-line bg-mist/55 px-3 py-2.5 text-xs leading-relaxed text-muted">
-                  <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ocean" aria-hidden="true" />
-                  <span>
-                    <span className="font-semibold text-ink">{t.itinerary.pacing} </span>
-                    {day.pacing}
-                  </span>
-                </p>
-                <p className="flex items-start gap-2 rounded-xl border border-line bg-mist/55 px-3 py-2.5 text-xs leading-relaxed text-muted">
-                  <Utensils className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
-                  <span>
-                    <span className="font-semibold text-ink">{t.itinerary.mealHint} </span>
-                    {day.mealHint}
-                  </span>
-                </p>
-              </div>
-
-              <ol className="mt-4 space-y-3">
-                {day.stops.map((stop, stopIndex) => (
-                  <li key={`${day.day}-${stop.period}-${stopIndex}`} className={`rounded-2xl border p-3.5 sm:p-4 ${PERIOD_BADGE[stop.period]}`}>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className={`chip border ${PERIOD_BADGE[stop.period]}`}>{t.periods[stop.period]}</span>
-                      <h4 className="font-display text-[0.98rem] leading-snug font-bold text-ink">{stop.name}</h4>
-                    </div>
-                    <p className="mt-1.5 text-sm leading-relaxed text-slate-700">{stop.why}</p>
-                    <p className="mt-2 flex items-start gap-1.5 rounded-xl bg-white/75 px-3 py-2 text-xs leading-relaxed text-muted">
-                      <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
-                      <span>
-                        <span className="font-semibold text-ink">{t.itinerary.tip} </span>
-                        {stop.tip}
-                      </span>
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            </article>
-          </div>
-        ))}
-      </div>
-
+      <SunArcTimeline plan={plan} request={request} inputs={inputs} setInputs={setInputs} />
       <Notice tone="muted">{t.itinerary.notice}</Notice>
     </div>
   );
@@ -564,8 +509,6 @@ const LINK_STYLES: Record<NonNullable<QuickLink['icon']>, string> = {
   route: 'bg-sky-50 text-sky-700',
 };
 
-const CHECKLIST_ICON: LucideIcon[] = [Backpack, ShieldAlert, Ticket];
-const CHECKLIST_STYLE = ['bg-ocean/10 text-ocean', 'bg-amber-50 text-amber-700', 'bg-violet-50 text-violet-700'];
 
 interface GuidesTabProps {
   plan: TripPlan;
@@ -699,37 +642,8 @@ export function GuidesTab({ plan, request, recentGuides, dataSource }: GuidesTab
         </section>
       )}
 
-      {/* Practical checklist */}
-      <section aria-label={t.guides.checklistTitle}>
-        <div className="mb-3">
-          <h3 className="font-display text-lg font-bold text-ink">{t.guides.checklistTitle}</h3>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted">{t.guides.checklistSubtitle}</p>
-        </div>
-        <div className="grid gap-4 md:grid-cols-3">
-          {plan.checklist.map((group, index) => {
-            const Icon = CHECKLIST_ICON[index] ?? Backpack;
-            const title = t.checklistTitles[group.title] ?? group.title;
-            return (
-              <article key={group.title} className="card h-full p-4 print-break-avoid sm:p-5">
-                <div className="flex items-center gap-2.5">
-                  <span className={`grid h-9 w-9 place-items-center rounded-xl ${CHECKLIST_STYLE[index] ?? CHECKLIST_STYLE[0]}`} aria-hidden="true">
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <h4 className="font-display text-base leading-snug font-bold text-ink">{title}</h4>
-                </div>
-                <ul className="mt-3 space-y-2.5">
-                  {group.items.map((item) => (
-                    <li key={item} className="flex items-start gap-2 text-sm leading-relaxed text-slate-700">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-ok" aria-hidden="true" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            );
-          })}
-        </div>
-      </section>
+      {/* Interactive checklist with progress ring */}
+      <InteractiveChecklist plan={plan} request={request} />
 
       {/* Official links */}
       <section className="card p-4 sm:p-5" aria-label={t.guides.officialTitle}>

@@ -6,6 +6,8 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { formatDurationRange, formatINR } from '../../lib/format';
 import { MODE_ICON } from '../transportIcons';
 import { Notice, SectionHeading } from '../ui';
+import { RouteCorridorCanvas } from '../interactive/RouteCorridorCanvas';
+import { RouteRaceCompare } from '../interactive/RouteRaceCompare';
 
 interface RoutesTabProps {
   plan: TripPlan;
@@ -243,6 +245,16 @@ export function RoutesTab({ plan, request, selectedReachIndex, ownVehicle, onSel
   return (
     <div className="space-y-4">
       <SectionHeading eyebrow={t.routes.eyebrow} title={t.routes.title} subtitle={t.routes.subtitle(request.from, request.to)} />
+
+      <RouteCorridorCanvas
+        plan={plan}
+        request={request}
+        selectedReachIndex={selectedReachIndex}
+        ownVehicle={ownVehicle}
+        onSelectRoute={onSelectRoute}
+      />
+
+      <RouteRaceCompare plan={plan} request={request} />
 
       {/* Mode filters */}
       <div className="no-scrollbar -mx-1 overflow-x-auto px-1 pb-1" role="group" aria-label={t.routes.eyebrow}>

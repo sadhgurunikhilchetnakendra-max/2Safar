@@ -73,11 +73,12 @@
 
 @layer components {
   .home-mesh {
-    background-color: #f4f7fa;
+    background-color: var(--color-mist);
     background-image:
-      radial-gradient(60rem 32rem at 12% -8%, rgba(14, 165, 233, 0.14), transparent 62%),
-      radial-gradient(52rem 34rem at 92% 8%, rgba(26, 138, 125, 0.16), transparent 60%),
-      radial-gradient(46rem 28rem at 50% 108%, rgba(255, 107, 74, 0.09), transparent 62%);
+      radial-gradient(60rem 32rem at 12% -8%, color-mix(in srgb, var(--color-ocean-bright) 14%, transparent), transparent 62%),
+      radial-gradient(52rem 34rem at 92% 8%, color-mix(in srgb, var(--color-ocean) 14%, transparent), transparent 60%),
+      radial-gradient(46rem 28rem at 50% 108%, color-mix(in srgb, var(--color-coral) 11%, transparent), transparent 62%);
+    transition: background-color 300ms ease;
   }
 
   .card {
@@ -237,9 +238,105 @@
 
   .hero-ocean {
     background:
-      radial-gradient(36rem 20rem at 100% 0%, rgba(255, 107, 74, 0.26), transparent 60%),
-      radial-gradient(28rem 18rem at 0% 100%, rgba(26, 138, 125, 0.5), transparent 62%),
-      linear-gradient(135deg, #0f4c5c 0%, #0b6e75 58%, #13807b 100%);
+      radial-gradient(36rem 20rem at 100% 0%, color-mix(in srgb, var(--color-coral) 28%, transparent), transparent 60%),
+      radial-gradient(28rem 18rem at 0% 100%, color-mix(in srgb, var(--color-ocean-bright) 52%, transparent), transparent 62%),
+      linear-gradient(135deg, var(--color-ocean-deep) 0%, var(--color-ocean) 58%, var(--color-ocean-bright) 100%);
+  }
+
+  .mood-shell {
+    background-color: var(--color-mist);
+    transition: background-color 300ms ease;
+  }
+
+  [data-mood="temple"] {
+    --color-mist: #fdf8f3;
+    --color-ocean: #b45309;
+    --color-ocean-deep: #7c2d12;
+    --color-ocean-bright: #d97706;
+    --color-coral: #ea580c;
+    --color-coral-dark: #c2410c;
+  }
+
+  [data-mood="hills"] {
+    --color-mist: #f3f8f5;
+    --color-ocean: #2d6a4f;
+    --color-ocean-deep: #1b4332;
+    --color-ocean-bright: #40916c;
+    --color-coral: #e07a5f;
+    --color-coral-dark: #c86449;
+  }
+
+  [data-mood="beach"] {
+    --color-mist: #f2f9fc;
+    --color-ocean: #0369a1;
+    --color-ocean-deep: #0c4a6e;
+    --color-ocean-bright: #0891b2;
+    --color-coral: #f97316;
+    --color-coral-dark: #ea580c;
+  }
+
+  [data-mood="heritage"] {
+    --color-mist: #fbf7f0;
+    --color-ocean: #9a3412;
+    --color-ocean-deep: #5c2410;
+    --color-ocean-bright: #b45309;
+    --color-coral: #ca8a04;
+    --color-coral-dark: #a16207;
+  }
+
+  .ticket-perforation {
+    position: relative;
+  }
+
+  @media (min-width: 1024px) {
+    .ticket-perforation::before,
+    .ticket-perforation::after {
+      content: "";
+      position: absolute;
+      left: -12px;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background-color: var(--color-mist);
+      z-index: 2;
+    }
+    .ticket-perforation::before {
+      top: -12px;
+    }
+    .ticket-perforation::after {
+      bottom: -12px;
+    }
+  }
+
+  .corridor-range {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 8px;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, #10b981 0%, var(--color-ocean) 50%, var(--color-coral) 100%);
+    outline: none;
+  }
+
+  .corridor-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 3px solid var(--color-ocean-deep);
+    box-shadow: 0 6px 14px -4px rgba(15, 76, 92, 0.55);
+    cursor: grab;
+  }
+
+  .corridor-range::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 3px solid var(--color-ocean-deep);
+    box-shadow: 0 6px 14px -4px rgba(15, 76, 92, 0.55);
+    cursor: grab;
   }
 }
 
