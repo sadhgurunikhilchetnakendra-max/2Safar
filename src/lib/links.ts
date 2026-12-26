@@ -1,6 +1,6 @@
-import type { QuickLink, TripRequest } from '../types';
-import { nightsForDays } from './trip';
-import { todayISO } from './format';
+import type { QuickLink, TripRequest } from '../types.js';
+import { nightsForDays } from './trip.js';
+import { todayISO } from './format.js';
 
 function slugify(value: string): string {
   return value

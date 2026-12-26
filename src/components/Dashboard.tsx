@@ -136,6 +136,7 @@ export function Dashboard({ plan, response, request, onEdit, onHome }: Dashboard
             plan={plan}
             request={request}
             selectedReachIndex={inputs.selectedReachIndex}
+            ownVehicle={inputs.ownVehicle}
             onSelectRoute={selectRoute}
           />
         );

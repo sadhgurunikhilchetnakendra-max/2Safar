@@ -5,6 +5,18 @@ import { searchPlaces } from './server/places';
 import { generatePlan, redactSecrets } from './server/planService';
 import { sanitizeTripRequest } from './src/lib/trip';
 
+// Load local .env if present (never overrides already-set environment variables).
+try {
+  if (typeof process.loadEnvFile === 'function') {
+    process.loadEnvFile(path.resolve(process.cwd(), '.env'));
+  }
+} catch (error) {
+  const code = (error as NodeJS.ErrnoException)?.code;
+  if (code !== 'ENOENT') {
+    console.warn('[env] Could not load .env:', error instanceof Error ? error.message : String(error));
+  }
+}
+
 const app = express();
 const isProduction = process.env.NODE_ENV === 'production';
 const port = Number(process.env.PORT) || 3000;
@@ -93,6 +105,12 @@ app.post('/api/plan', planLimiter, async (req: Request, res: Response) => {
   if (!request) {
     res.status(400).json({
       error: 'Please check the trip details. From and To need at least 2 characters. Travellers: 1–30. Budget: ₹500–₹5,00,000. Days: 1–14.',
+    });
+    return;
+  }
+  if (request.from.toLowerCase() === request.to.toLowerCase()) {
+    res.status(400).json({
+      error: 'Destination must be different from origin.',
     });
     return;
   }

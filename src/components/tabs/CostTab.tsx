@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { ArrowUpRight, Check, Clock, Fuel } from 'lucide-react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import type { BudgetBreakdown, BudgetInputs, BudgetStatus, TripPlan, TripRequest } from '../../types';
-import { BUDGET_STYLES, FOOD_TIERS, MODE_META, averageRoomRate, routeBestTags, routeRoundTripPerPerson } from '../../lib/trip';
+import { BUDGET_STYLES, FOOD_TIERS, MODE_META, averageRoomRate, ownVehicleCost, routeBestTags, routeRoundTripPerPerson } from '../../lib/trip';
 import { formatDurationRange, formatINR } from '../../lib/format';
 import { MODE_ICON } from '../transportIcons';
 import { Notice, SectionHeading, StatusPill } from '../ui';
@@ -21,8 +21,9 @@ export function CostTab({ plan, request, inputs, setInputs, budget, status, onJu
   const routes = plan.howToReach;
   const safeRouteIndex = Math.min(Math.max(0, inputs.selectedReachIndex), Math.max(0, routes.length - 1));
   const selectedRoute = routes[safeRouteIndex];
-  const safeTierIndex = Math.min(Math.max(0, inputs.selectedTierIndex), plan.stayTiers.length - 1);
+  const safeTierIndex = Math.min(Math.max(0, inputs.selectedTierIndex), Math.max(0, plan.stayTiers.length - 1));
   const selectedTier = plan.stayTiers[safeTierIndex];
+  const ownVehicleEstimate = ownVehicleCost(inputs, request.travelers);
   const food = FOOD_TIERS[inputs.foodTier] ?? FOOD_TIERS[2];
   const { fastestId, bestValueId } = routeBestTags(routes);
 
@@ -107,7 +108,7 @@ export function CostTab({ plan, request, inputs, setInputs, budget, status, onJu
                   {MODE_META[route.mode].label} — {formatINR(routeRoundTripPerPerson(route))} round trip
                 </option>
               ))}
-              <option value="own">Own Vehicle (Fuel + Toll) — {formatINR(budget.transportPerPerson)} round trip</option>
+              <option value="own">Own Vehicle (Fuel + Toll) — {formatINR(ownVehicleEstimate.perPerson)} round trip</option>
             </select>
           </div>
 

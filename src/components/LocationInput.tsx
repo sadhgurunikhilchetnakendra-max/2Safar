@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Building2, Landmark, LoaderCircle, MapPin, PenLine, Plane, Search, Train, Trees } from 'lucide-react';
@@ -45,7 +45,7 @@ export function LocationInput({ id, label, value, onChange, placeholder, error =
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
-  const selectedLabelRef = useRef('');
+  const selectedLabelRef = useRef(value.trim());
   const blurTimerRef = useRef<number | null>(null);
 
   const trimmed = value.trim();

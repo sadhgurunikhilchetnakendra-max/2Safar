@@ -145,6 +145,14 @@ function NumberField({
   step?: number;
   suffix?: string;
 }) {
+  const safeValue = Number.isFinite(value) ? value : 0;
+  const [draft, setDraft] = useState(String(safeValue));
+  const [focused, setFocused] = useState(false);
+
+  useEffect(() => {
+    if (!focused) setDraft(String(safeValue));
+  }, [safeValue, focused]);
+
   return (
     <div>
       <label htmlFor={id} className="s-label text-[0.72rem]">
@@ -158,10 +166,21 @@ function NumberField({
           min={min}
           step={step}
           className={`field num ${suffix ? 'pr-12' : ''}`}
-          value={Number.isFinite(value) ? value : 0}
+          value={draft}
+          onFocus={() => setFocused(true)}
           onChange={(event) => {
-            const next = Number(event.target.value);
-            onChange(Number.isFinite(next) ? Math.max(0, next) : 0);
+            const raw = event.target.value;
+            setDraft(raw);
+            if (raw.trim() === '') return;
+            const next = Number(raw);
+            if (Number.isFinite(next)) onChange(Math.max(min, next));
+          }}
+          onBlur={() => {
+            setFocused(false);
+            const parsed = Number(draft);
+            const finalValue = Number.isFinite(parsed) && draft.trim() !== '' ? Math.max(min, parsed) : Math.max(min, safeValue);
+            setDraft(String(finalValue));
+            if (finalValue !== value) onChange(finalValue);
           }}
         />
         {suffix && <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[0.68rem] font-medium text-muted">{suffix}</span>}
@@ -209,7 +228,7 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
 
   const safeRouteIndex = Math.min(Math.max(0, inputs.selectedReachIndex), Math.max(0, plan.howToReach.length - 1));
   const selectedRoute = plan.howToReach[safeRouteIndex];
-  const safeTierIndex = Math.min(Math.max(0, inputs.selectedTierIndex), plan.stayTiers.length - 1);
+  const safeTierIndex = Math.min(Math.max(0, inputs.selectedTierIndex), Math.max(0, plan.stayTiers.length - 1));
   const selectedTier = plan.stayTiers[safeTierIndex];
   const own = ownVehicleCost(inputs, request.travelers);
   const nights = budget.nights;

@@ -10,6 +10,7 @@ interface RoutesTabProps {
   plan: TripPlan;
   request: TripRequest;
   selectedReachIndex: number;
+  ownVehicle: boolean;
   onSelectRoute: (index: number) => void;
 }
 
@@ -228,7 +229,7 @@ function RouteCard({
   );
 }
 
-export function RoutesTab({ plan, request, selectedReachIndex, onSelectRoute }: RoutesTabProps) {
+export function RoutesTab({ plan, request, selectedReachIndex, ownVehicle, onSelectRoute }: RoutesTabProps) {
   const [modeFilter, setModeFilter] = useState<ModeFilter>('all');
   const routes = plan.howToReach;
   const modes = Array.from(new Set(routes.map((route) => route.mode)));
@@ -292,7 +293,7 @@ export function RoutesTab({ plan, request, selectedReachIndex, onSelectRoute }: 
           <RouteCard
             key={route.id}
             route={route}
-            selected={!plan.howToReach[index] ? false : selectedReachIndex === index}
+            selected={!ownVehicle && Boolean(plan.howToReach[index]) && selectedReachIndex === index}
             isFastest={fastestId === route.id}
             isBestValue={bestValueId === route.id}
             onSelect={() => onSelectRoute(index)}

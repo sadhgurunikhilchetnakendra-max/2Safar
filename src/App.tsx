@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PlanResponse, TripRequest } from './types';
 import { buildTripKey, sanitizeTripRequest } from './lib/trip';
 import { buildFallbackLinks } from './lib/links';
@@ -60,10 +60,25 @@ export default function App() {
   const [request, setRequest] = useState<TripRequest | null>(null);
   const [response, setResponse] = useState<PlanResponse | null>(null);
   const [initialRequest, setInitialRequest] = useState<TripRequest | null>(null);
+  const requestControllerRef = useRef<AbortController | null>(null);
+  const requestSeqRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      requestControllerRef.current?.abort();
+    };
+  }, []);
 
   const requestPlan = useCallback(async (rawRequest: TripRequest, options: { skipCache?: boolean } = {}) => {
     const clean = sanitizeTripRequest(rawRequest);
     if (!clean) return;
+
+    requestControllerRef.current?.abort();
+    const controller = new AbortController();
+    requestControllerRef.current = controller;
+    const seq = requestSeqRef.current + 1;
+    requestSeqRef.current = seq;
+    const isCurrent = () => requestSeqRef.current === seq && !controller.signal.aborted;
 
     setRequest(clean);
     setInitialRequest(clean);
@@ -86,9 +101,11 @@ export default function App() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(clean),
+        signal: controller.signal,
       });
 
       const text = await res.text();
+      if (!isCurrent()) return;
       let data: unknown = null;
       try {
         data = text ? JSON.parse(text) : null;
@@ -157,6 +174,7 @@ export default function App() {
       setResponse(ready);
       setView('dashboard');
     } catch (error) {
+      if (!isCurrent()) return;
       const isAbort = (error as { name?: string })?.name === 'AbortError';
       if (isAbort) return;
       setResponse(
@@ -172,6 +190,8 @@ export default function App() {
   }, []);
 
   const handleHome = useCallback(() => {
+    requestControllerRef.current?.abort();
+    requestSeqRef.current += 1;
     if (request) setInitialRequest(request);
     setView('home');
     window.scrollTo({ top: 0, behavior: 'auto' });

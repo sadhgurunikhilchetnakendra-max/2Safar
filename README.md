@@ -28,6 +28,13 @@ npm run build
 npm start
 ```
 
+## Deploy on Vercel
+
+The repository includes Vercel serverless functions (`api/health.ts`, `api/places.ts`, `api/plan.ts`) and `vercel.json`.
+
+- Import the repo in Vercel (it builds the static frontend with `vite build` into `dist/` and deploys `/api/*` as Node.js functions).
+- Add `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) under **Project Settings → Environment Variables**.
+
 ## Environment
 
 Set these as project secrets or environment variables. Do not put keys in the repository.

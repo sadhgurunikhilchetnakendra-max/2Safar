@@ -15,9 +15,9 @@ import type {
   TransportMode,
   TripPlan,
   TripRequest,
-} from '../src/types';
-import { CORE_TRANSPORT_MODES, MODE_META, looksLikeRawJson } from '../src/lib/trip';
-import { extractJsonObject } from './extractJson';
+} from '../src/types.js';
+import { CORE_TRANSPORT_MODES, MODE_META, looksLikeRawJson } from '../src/lib/trip.js';
+import { extractJsonObject } from './extractJson.js';
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -293,12 +293,13 @@ function syntheticRoute(mode: TransportMode, request: TripRequest, distanceKm: n
       summary = 'Short direct auto ride. The per-person share depends on how many travellers share the vehicle.';
     } else {
       speed = 35;
-      fare = roundToTen(Math.max(60, road * 1.35));
+      const hubAuto = 40;
+      const connectingFare = roundToTen(Math.max(60, road * 1.35) - hubAuto);
+      fare = hubAuto + connectingFare;
       costItems = [
-        { label: 'Auto to local hub', amount: 40 },
-        { label: 'Connecting bus / shared ride', amount: fare - 40 > 0 ? fare - 40 : fare },
+        { label: 'Auto to local hub', amount: hubAuto },
+        { label: 'Connecting bus / shared ride', amount: connectingFare },
       ];
-      fare = fare > 40 ? fare : roundToTen(fare + 40);
       title = 'Auto to hub + connecting ride';
       summary = 'Auto or shared ride to a nearby bus hub, then a connecting bus or shared auto. Not a single direct vehicle.';
     }
@@ -494,10 +495,32 @@ function normalizeStayTiers(raw: unknown, request: TripRequest): StayTier[] {
     },
   ];
   const rawTiers = records(raw);
+  const usedIndices = new Set<number>();
+
+  const matchStayTier = (name: (typeof FIXED_STAY_NAMES)[number], fallbackIndex: number): UnknownRecord => {
+    const key = name.toLowerCase().replace(/[^a-z]/g, '');
+    const byName = rawTiers.findIndex((item, i) => {
+      if (usedIndices.has(i)) return false;
+      const itemKey = cleanText(item.name, '', 40).toLowerCase().replace(/[^a-z]/g, '');
+      if (!itemKey) return false;
+      if (itemKey === key) return true;
+      if (key === 'midrange' && itemKey.includes('mid')) return true;
+      return itemKey.includes(key);
+    });
+    if (byName !== -1) {
+      usedIndices.add(byName);
+      return rawTiers[byName];
+    }
+    if (!usedIndices.has(fallbackIndex) && rawTiers[fallbackIndex]) {
+      usedIndices.add(fallbackIndex);
+      return rawTiers[fallbackIndex];
+    }
+    return {};
+  };
 
   return FIXED_STAY_NAMES.map((name, index) => {
     const base = defaults[index];
-    const item = rawTiers[index] ?? {};
+    const item = matchStayTier(name, index);
     const min = toInt(item.roomRateMin, base.min, 100, 500_000);
     const max = Math.max(min, toInt(item.roomRateMax, Math.max(base.max, min), 100, 500_000));
     const midpoint = Math.round((min + max) / 2);
@@ -608,8 +631,33 @@ function normalizeChecklist(raw: unknown): ChecklistGroup[] {
     groups = [{ items: packing }, { items: local }, { items: tickets }];
   }
 
+  const usedIndices = new Set<number>();
+  const matchKeywords = [
+    ['packing', 'weather'],
+    ['local', 'scam', 'tip'],
+    ['ticket', 'darshan'],
+  ];
+
+  const matchGroup = (index: number): UnknownRecord => {
+    const keywords = matchKeywords[index] ?? [];
+    const byTitle = groups.findIndex((item, i) => {
+      if (usedIndices.has(i)) return false;
+      const itemTitle = cleanText(item.title, '', 80).toLowerCase();
+      return itemTitle.length > 0 && keywords.some((kw) => itemTitle.includes(kw));
+    });
+    if (byTitle !== -1) {
+      usedIndices.add(byTitle);
+      return groups[byTitle];
+    }
+    if (!usedIndices.has(index) && groups[index]) {
+      usedIndices.add(index);
+      return groups[index];
+    }
+    return {};
+  };
+
   return CHECKLIST_TITLES.map((title, index) => {
-    const item = groups[index] ?? {};
+    const item = matchGroup(index);
     let items = uniqueStrings(item.items, 3, 170);
     if (items.length < 3) {
       for (const fallback of fallbackItems[index]) {
@@ -654,7 +702,6 @@ function normalizeOfficialLinks(raw: unknown): OfficialLink[] {
 export function normalizePlan(raw: UnknownRecord, request: TripRequest): TripPlan {
   const distanceKm = Math.round(toNumber(raw.distanceKm, 150, 1, 5000));
   const destinationHasAirport = toBool(raw.destinationHasAirport ?? raw.hasDestinationAirport ?? raw.airportAtDestination, false);
-  const destination = request.to.split(',')[0].trim() || request.to;
 
   const rawFood = toInt(raw.foodPerPersonPerDay, 700, 0, 100_000);
   const rawLocal = toInt(raw.localTransportPerPersonPerDay, 350, 0, 100_000);
@@ -692,6 +739,17 @@ export function parseAndNormalizePlan(text: string, request: TripRequest): { pla
   return { plan: normalizePlan(raw, request), raw };
 }
 
+function normalizeUrlKey(rawUrl: string): string | null {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    parsed.hash = '';
+    return parsed.href.replace(/\/$/, '').toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
 /** Build verified guide cards from Search Grounding chunks plus matching AI suggestions. */
 export function buildGroundedGuides(raw: UnknownRecord, groundingChunks: unknown): GuideCard[] {
   const chunks = Array.isArray(groundingChunks) ? groundingChunks : [];
@@ -701,20 +759,13 @@ export function buildGroundedGuides(raw: UnknownRecord, groundingChunks: unknown
     if (!isRecord(chunk) || !isRecord(chunk.web)) continue;
     const url = cleanText(chunk.web.uri, '', 800);
     const title = cleanText(chunk.web.title, '', 140);
-    if (!url || !/^https?:\/\//i.test(url)) continue;
-    try {
-      const parsed = new URL(url);
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') continue;
-    } catch {
-      continue;
-    }
-    const key = url.replace(/\/$/, '').toLowerCase();
+    const key = normalizeUrlKey(url);
+    if (!key) continue;
     if (!verified.has(key)) verified.set(key, { title: title || new URL(url).hostname.replace(/^www\./, ''), url });
   }
 
   if (verified.size === 0) return [];
 
-  const known = new Set(verified.values());
   const guides: GuideCard[] = [];
   const used = new Set<string>();
 
@@ -723,19 +774,10 @@ export function buildGroundedGuides(raw: UnknownRecord, groundingChunks: unknown
     const title = cleanText(item.title, '', 140);
     const source = cleanText(item.source, '', 80);
     const snippet = cleanText(item.snippet ?? item.summary, '', 220);
-    const key = url.replace(/\/$/, '').toLowerCase();
-    let matched: { title: string; url: string } | null = null;
-    if (key) {
-      for (const entry of known) {
-        const entryKey = entry.url.replace(/\/$/, '').toLowerCase();
-        if (entryKey === key || entry.url.includes(url) || url.includes(entry.url)) {
-          matched = entry;
-          break;
-        }
-      }
-    }
-    if (!matched || used.has(matched.url.toLowerCase())) continue;
-    used.add(matched.url.toLowerCase());
+    const key = normalizeUrlKey(url);
+    const matched = key ? verified.get(key) ?? null : null;
+    if (!matched || !key || used.has(key)) continue;
+    used.add(key);
     guides.push({
       title: title || matched.title,
       url: matched.url,
@@ -748,7 +790,7 @@ export function buildGroundedGuides(raw: UnknownRecord, groundingChunks: unknown
   // Real grounding chunks are themselves verified sources, so use them when AI gave no matching guide.
   if (guides.length === 0) {
     let count = 0;
-    for (const entry of known) {
+    for (const entry of verified.values()) {
       if (count >= 6) break;
       guides.push({
         title: entry.title,

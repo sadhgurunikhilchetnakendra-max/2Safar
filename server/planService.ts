@@ -1,8 +1,8 @@
 import { GoogleGenAI, type GenerateContentResponse } from '@google/genai';
-import type { GuideCard, PlanResponse, TripPlan, TripRequest } from '../src/types';
-import { buildFallbackLinks } from '../src/lib/links';
-import { buildTripKey, computeBudget, defaultBudgetInputs } from '../src/lib/trip';
-import { buildGroundedGuides, parseAndNormalizePlan } from './normalizePlan';
+import type { GuideCard, PlanResponse, TripPlan, TripRequest } from '../src/types.js';
+import { buildFallbackLinks } from '../src/lib/links.js';
+import { buildTripKey, computeBudget, defaultBudgetInputs } from '../src/lib/trip.js';
+import { buildGroundedGuides, parseAndNormalizePlan } from './normalizePlan.js';
 
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 const MODEL_PATTERN = /^(?:models\/)?(gemini-[a-z0-9.-]+)$/i;
@@ -47,7 +47,7 @@ export function redactSecrets(input: string, apiKey = ''): string {
     .slice(0, 600);
 }
 
-type FailureKind = 'quota' | 'timeout' | 'model' | 'network' | 'parse' | 'unknown';
+type FailureKind = 'auth' | 'quota' | 'timeout' | 'model' | 'network' | 'parse' | 'unknown';
 
 class PlanParseError extends Error {
   finishReason: string;
@@ -76,26 +76,53 @@ function errorMessage(error: unknown): string {
   return 'Unknown service error';
 }
 
-function isQuotaOrPermissionError(error: unknown): boolean {
+function isAuthError(error: unknown): boolean {
   if (error instanceof PlanParseError) return false;
-  const haystack = `${errorStatus(error)} ${errorMessage(error)}`.toUpperCase();
-  return ['429', '403', 'RESOURCE_EXHAUSTED', 'PERMISSION_DENIED', 'QUOTA', 'RATE LIMIT', 'RATE_LIMIT'].some((token) =>
-    haystack.includes(token),
+  const status = errorStatus(error).toUpperCase();
+  const haystack = `${status} ${errorMessage(error)}`.toUpperCase();
+  return (
+    status === '401' ||
+    /\b401\b/.test(haystack) ||
+    ['UNAUTHENTICATED', 'API_KEY_INVALID', 'API KEY NOT VALID', 'INVALID API KEY', 'INVALID_API_KEY'].some((token) =>
+      haystack.includes(token),
+    )
+  );
+}
+
+function isQuotaOrPermissionError(error: unknown): boolean {
+  if (error instanceof PlanParseError || isAuthError(error)) return false;
+  const status = errorStatus(error).toUpperCase();
+  const haystack = `${status} ${errorMessage(error)}`.toUpperCase();
+  return (
+    status === '429' ||
+    status === '403' ||
+    /\b(?:429|403)\b/.test(haystack) ||
+    ['RESOURCE_EXHAUSTED', 'PERMISSION_DENIED', 'QUOTA', 'RATE LIMIT', 'RATE_LIMIT'].some((token) => haystack.includes(token))
   );
 }
 
 function classifyError(error: unknown): FailureKind {
   if (error instanceof PlanParseError) return 'parse';
-  const haystack = `${errorStatus(error)} ${errorMessage(error)}`.toUpperCase();
+  if (isAuthError(error)) return 'auth';
   if (isQuotaOrPermissionError(error)) return 'quota';
+  const status = errorStatus(error).toUpperCase();
+  const haystack = `${status} ${errorMessage(error)}`.toUpperCase();
   if (['TIMEOUT', 'ETIMEDOUT', 'DEADLINE_EXCEEDED', 'ABORTED', 'ABORT_ERR'].some((token) => haystack.includes(token))) return 'timeout';
-  if (['404', 'NOT_FOUND', 'MODEL NOT FOUND', 'NOT SUPPORTED', 'UNSUPPORTED'].some((token) => haystack.includes(token))) return 'model';
+  if (
+    status === '404' ||
+    /\b404\b/.test(haystack) ||
+    ['NOT_FOUND', 'MODEL NOT FOUND', 'NOT SUPPORTED', 'UNSUPPORTED'].some((token) => haystack.includes(token))
+  ) {
+    return 'model';
+  }
   if (['ENOTFOUND', 'ECONNREFUSED', 'ECONNRESET', 'FETCH FAILED', 'NETWORK', 'EAI_AGAIN', 'SOCKET'].some((token) => haystack.includes(token))) return 'network';
   return 'unknown';
 }
 
 function failureLabel(kind: FailureKind): string {
   switch (kind) {
+    case 'auth':
+      return 'invalid API key';
     case 'quota':
       return 'quota or permission limit';
     case 'timeout':
@@ -280,6 +307,8 @@ function cacheSet(key: string, response: PlanResponse): void {
 
 function fallbackReason(kind: FailureKind): string {
   switch (kind) {
+    case 'auth':
+      return 'The server Gemini API key is invalid or rejected. Check GEMINI_API_KEY in .env or server environment variables, then try again.';
     case 'quota':
       return 'The AI service is rate-limited or does not allow this request right now. Wait a minute and try again, or use the live links below to check routes and stays yourself.';
     case 'timeout':
@@ -324,7 +353,7 @@ export async function generatePlan(request: TripRequest): Promise<PlanResponse> 
     return buildFallbackResponse(
       request,
       'missing_api_key',
-      'No Gemini API key is configured on the server. Set GEMINI_API_KEY (or API_KEY) in Project settings → Secrets.',
+      'No Gemini API key is configured on the server. Set GEMINI_API_KEY (or API_KEY) in .env or server environment variables.',
       'The AI planner is not connected yet. Add the server API key, then try again. Your live quick links below still work.',
     );
   }
@@ -333,7 +362,6 @@ export async function generatePlan(request: TripRequest): Promise<PlanResponse> 
   const ai = new GoogleGenAI({
     apiKey,
     httpOptions: {
-      headers: { 'User-Agent': 'aistudio-build' },
       timeout: 55_000,
     },
   });
@@ -389,6 +417,11 @@ export async function generatePlan(request: TripRequest): Promise<PlanResponse> 
       return { ...result, cached: false };
     } catch (error) {
       const kind = classifyError(error);
+      if (kind === 'auth' || kind === 'model') {
+        const debugReason = redactSecrets(`Gemini request failed (${failureLabel(kind)}): ${describeError(error)}`, apiKey);
+        console.warn('[plan] Step A non-retryable failure:', debugReason);
+        return buildFallbackResponse(request, kind === 'auth' ? 'fallback_auth' : 'fallback_model', debugReason, fallbackReason(kind));
+      }
       if (isQuotaOrPermissionError(error)) {
         searchCooldownUntil = Date.now() + SEARCH_COOLDOWN_MS;
         searchIssue = {
@@ -454,15 +487,25 @@ export async function generatePlan(request: TripRequest): Promise<PlanResponse> 
           error: redactSecrets(describeError(error), apiKey),
         });
       }
+      if (lastStepBKind === 'auth' || lastStepBKind === 'model') break;
       if (attempt === 0) retryNote = `First estimate failed (${failureLabel(lastStepBKind)}); retried in ultra-compact mode.`;
     }
   }
 
   const debugReason = redactSecrets(
-    `${searchIssue ? `${searchIssue.reason} ` : ''}${retryNote} Second estimate failed (${failureLabel(lastStepBKind)}): ${describeError(lastStepBError)}`,
+    `${searchIssue ? `${searchIssue.reason} ` : ''}${retryNote ? `${retryNote} ` : ''}Estimate failed (${failureLabel(lastStepBKind)}): ${describeError(lastStepBError)}`,
     apiKey,
   );
-  const debugStatus = lastStepBKind === 'parse' ? 'fallback_bad_json' : lastStepBKind === 'quota' ? 'fallback_quota' : 'fallback_error';
+  const debugStatus =
+    lastStepBKind === 'auth'
+      ? 'fallback_auth'
+      : lastStepBKind === 'model'
+        ? 'fallback_model'
+        : lastStepBKind === 'parse'
+          ? 'fallback_bad_json'
+          : lastStepBKind === 'quota'
+            ? 'fallback_quota'
+            : 'fallback_error';
   return buildFallbackResponse(request, debugStatus, debugReason, fallbackReason(lastStepBKind));
 }
 

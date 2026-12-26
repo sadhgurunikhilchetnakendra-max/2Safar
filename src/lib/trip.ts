@@ -1,5 +1,5 @@
-import type { BudgetBreakdown, BudgetCategory, BudgetInputs, BudgetStatus, ExtensionBreakdown, NearbyPlace, RouteOption, StayTier, TransportMode, TravelStyle, TripPlan, TripRequest } from '../types';
-import { CORE_TRANSPORT_MODES } from '../types';
+import type { BudgetBreakdown, BudgetCategory, BudgetInputs, BudgetStatus, ExtensionBreakdown, NearbyPlace, RouteOption, StayTier, TransportMode, TravelStyle, TripPlan, TripRequest } from '../types.js';
+import { CORE_TRANSPORT_MODES } from '../types.js';
 
 export const BUDGET_STYLES: TravelStyle[] = ['Budget', 'Balanced', 'Comfort'];
 

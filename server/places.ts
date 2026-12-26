@@ -1,10 +1,10 @@
-import type { PlaceKind, PlaceSuggestion } from '../src/types';
+import type { PlaceKind, PlaceSuggestion } from '../src/types.js';
 
 const PLACES_TTL_MS = 24 * 60 * 60 * 1000;
 const PLACES_CACHE_MAX = 600;
 const placeCache = new Map<string, { expires: number; places: PlaceSuggestion[] }>();
 
-const INDIA_BBOX = '68.1,6.7,97.4,35.5';
+const INDIA_BBOX = '68.1,6.7,97.4,37.2';
 const USER_AGENT = 'SafarEasy/1.0 (India travel planner)';
 
 /**
@@ -139,7 +139,7 @@ function normalisePhotonFeature(raw: unknown): PlaceSuggestion | null {
   const coords = Array.isArray(feature.geometry?.coordinates) ? feature.geometry.coordinates : [];
   const lon = Number(coords[0]);
   const lat = Number(coords[1]);
-  const inBox = Number.isFinite(lat) && Number.isFinite(lon) && lon >= 68.1 && lon <= 97.4 && lat >= 6.7 && lat <= 35.5;
+  const inBox = Number.isFinite(lat) && Number.isFinite(lon) && lon >= 68.1 && lon <= 97.4 && lat >= 6.7 && lat <= 37.2;
   if (!countryCode && !inBox) return null;
 
   const osmKey = clean(props.osm_key, 30).toLowerCase();
@@ -266,10 +266,14 @@ export async function searchPlaces(rawQuery: string): Promise<PlaceSuggestion[]>
 
   const places = mergePlaceSuggestions(openPlaces, photonPlaces, query);
 
-  // Expire old entries if the cache grows.
+  // Expire old entries first; drop oldest only if still at capacity.
   if (placeCache.size >= PLACES_CACHE_MAX) {
     for (const [key, entry] of placeCache) {
-      if (entry.expires <= now || placeCache.size >= PLACES_CACHE_MAX) placeCache.delete(key);
+      if (entry.expires <= now) placeCache.delete(key);
+    }
+    if (placeCache.size >= PLACES_CACHE_MAX) {
+      const oldest = placeCache.keys().next().value;
+      if (oldest) placeCache.delete(oldest);
     }
   }
   placeCache.set(query, { expires: now + PLACES_TTL_MS, places });
