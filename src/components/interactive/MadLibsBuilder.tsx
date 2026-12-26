@@ -215,9 +215,9 @@ export function MadLibsBuilder({ initial, onSubmit, pending, onPresetApplied, on
 
   const nights = nightsForDays(days);
   const pillInputCls =
-    'inline-flex h-11 min-w-[7.5rem] max-w-[13rem] rounded-2xl border-2 border-ocean/25 bg-ocean/[0.045] px-3 text-center font-display text-[1.05rem] font-bold text-ocean-deep transition-colors placeholder:font-medium placeholder:text-muted/65 hover:border-ocean/45 focus:border-ocean focus:bg-white focus:outline-none sm:h-12 sm:text-xl';
+    'inline-flex h-11 w-[7.5rem] min-w-0 max-w-full rounded-2xl border-2 border-ocean/25 bg-ocean/[0.045] px-2.5 text-center font-display text-base font-bold text-ocean-deep transition-colors placeholder:font-medium placeholder:text-muted/65 hover:border-ocean/45 focus:border-ocean focus:bg-white focus:outline-none sm:h-12 sm:w-auto sm:min-w-[7.5rem] sm:max-w-[13rem] sm:px-3 sm:text-xl';
   const pillSelectCls =
-    'inline-flex h-11 cursor-pointer rounded-2xl border-2 border-ocean/25 bg-ocean/[0.045] px-3 text-center font-display text-[1.05rem] font-bold text-ocean-deep transition-colors hover:border-ocean/45 focus:border-ocean focus:bg-white focus:outline-none sm:h-12 sm:text-xl';
+    'inline-flex h-11 max-w-full cursor-pointer rounded-2xl border-2 border-ocean/25 bg-ocean/[0.045] px-2.5 text-center font-display text-base font-bold text-ocean-deep transition-colors hover:border-ocean/45 focus:border-ocean focus:bg-white focus:outline-none sm:h-12 sm:px-3 sm:text-xl';
 
   const parts = s.sentenceParts;
 

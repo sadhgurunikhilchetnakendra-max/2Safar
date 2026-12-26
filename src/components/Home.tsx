@@ -47,8 +47,8 @@ export function Home({ onSubmit, pending, initialRequest }: HomeProps) {
   });
 
   return (
-    <div data-mood={previewMood} className="home-mesh mood-shell flex min-h-dvh flex-col">
-      <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-1 sm:pt-6">
+    <div data-mood={previewMood} className="home-mesh mood-shell flex min-h-dvh w-full max-w-full flex-col overflow-x-clip">
+      <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-1 sm:px-5 sm:pt-6">
         <Logo />
         <LanguageSwitcher />
       </header>

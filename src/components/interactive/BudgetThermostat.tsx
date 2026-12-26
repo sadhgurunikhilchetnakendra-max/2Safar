@@ -103,7 +103,7 @@ export function BudgetThermostat({
     if (delta < 0) candidates.push({ id: 'sharedLocal', label: s.chips.sharedLocal, delta, apply });
   }
 
-  if (inputs.bufferPercent > 5) {
+  if (inputs.bufferPercent > 0) {
     const apply = (prev: BudgetInputs): BudgetInputs => ({ ...prev, bufferPercent: Math.max(0, prev.bufferPercent - 5) });
     const delta = computeBudget(plan, request, apply(inputs)).totalPerPerson - budget.totalPerPerson;
     if (delta < 0) candidates.push({ id: 'lowerBuffer', label: s.chips.lowerBuffer, delta, apply });
@@ -133,24 +133,24 @@ export function BudgetThermostat({
   }
 
   return (
-    <div className="no-print fixed inset-x-0 bottom-0 z-40 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <div className="mx-auto max-w-3xl">
+    <div className="no-print fixed inset-x-0 bottom-0 z-40 w-full max-w-full overflow-x-clip px-2.5 pt-2 pb-[max(0.65rem,env(safe-area-inset-bottom))] sm:px-3">
+      <div className="mx-auto w-full max-w-3xl">
         {/* Expandable Quick Trade-off Chips Drawer */}
         {open && (
-          <div className="mb-2 rounded-2xl border border-ocean/20 bg-white/95 p-3.5 shadow-[0_20px_44px_-22px_rgba(15,76,92,0.55)] backdrop-blur-md">
-            <div className="mb-2.5 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-ocean" aria-hidden="true" />
-                <div>
-                  <p className="text-xs font-bold text-ink">{s.title}</p>
-                  <p className="text-[0.68rem] text-muted">{s.subtitle}</p>
+          <div className="mb-2 max-h-[42dvh] overflow-y-auto rounded-2xl border border-ocean/20 bg-white/95 p-3 shadow-[0_20px_44px_-22px_rgba(15,76,92,0.55)] backdrop-blur-md sm:p-3.5">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <Sparkles className="h-4 w-4 shrink-0 text-ocean" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-bold text-ink">{s.title}</p>
+                  <p className="truncate text-[0.68rem] text-muted">{s.subtitle}</p>
                 </div>
               </div>
-              <span className="chip bg-mist text-ink num">{pctRaw}%</span>
+              <span className="chip shrink-0 bg-mist text-ink num">{pctRaw}%</span>
             </div>
 
             {candidates.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5 sm:gap-2">
                 {candidates.map((chip) => {
                   const isSave = chip.delta < 0;
                   return (
@@ -158,14 +158,14 @@ export function BudgetThermostat({
                       key={chip.id}
                       type="button"
                       onClick={() => setInputs((prev) => chip.apply(prev))}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all hover:scale-[1.02] ${
+                      className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-left text-[0.72rem] font-semibold transition-all sm:px-3 sm:text-xs ${
                         isSave
                           ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
                           : 'border-ocean/25 bg-ocean/5 text-ocean-deep hover:bg-ocean/10'
                       }`}
                     >
-                      <span>{chip.label}</span>
-                      <span className={`num font-bold ${isSave ? 'text-emerald-700' : 'text-ocean'}`}>
+                      <span className="truncate">{chip.label}</span>
+                      <span className={`shrink-0 num font-bold ${isSave ? 'text-emerald-700' : 'text-ocean'}`}>
                         {chip.delta > 0 ? `+${formatINR(chip.delta)}` : formatINR(chip.delta)}
                       </span>
                     </button>
@@ -179,7 +179,7 @@ export function BudgetThermostat({
         )}
 
         {/* Main Floating Dock */}
-        <div className="rounded-2xl border border-white/15 bg-ocean-deep px-3.5 py-2.5 text-white shadow-[0_26px_50px_-20px_rgba(15,76,92,0.85)] sm:px-4">
+        <div className="w-full max-w-full rounded-2xl border border-white/15 bg-ocean-deep px-3 py-2.5 text-white shadow-[0_26px_50px_-20px_rgba(15,76,92,0.85)] sm:px-4">
           {/* Thermostat Progress Bar */}
           <div className="mb-2 flex items-center gap-2.5">
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15">

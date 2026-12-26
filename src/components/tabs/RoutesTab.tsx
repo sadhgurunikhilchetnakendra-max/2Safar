@@ -257,7 +257,7 @@ export function RoutesTab({ plan, request, selectedReachIndex, ownVehicle, onSel
       <RouteRaceCompare plan={plan} request={request} />
 
       {/* Mode filters */}
-      <div className="no-scrollbar -mx-1 overflow-x-auto px-1 pb-1" role="group" aria-label={t.routes.eyebrow}>
+      <div className="no-scrollbar max-w-full overflow-x-auto pb-1" role="group" aria-label={t.routes.eyebrow}>
         <div className="flex w-max gap-2">
           <button
             type="button"

@@ -100,20 +100,20 @@ export function TicketHero({ plan, response, request, inputs, budget, mood, onOp
     >
       <MoodBackdrop mood={mood} />
 
-      <div className="relative z-10 grid lg:grid-cols-[1fr_20rem]">
+      <div className="relative z-10 grid min-w-0 lg:grid-cols-[1fr_20rem]">
         {/* Main ticket body */}
-        <div className="p-5 sm:p-7">
+        <div className="min-w-0 p-4 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               {estimatedBadge ? (
-                <p className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[0.7rem] leading-snug font-semibold text-white backdrop-blur-sm">
-                  <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{t.dashboard.estimatedBadge}</span>
+                <p className="inline-flex max-w-full items-start gap-1.5 rounded-2xl border border-white/25 bg-white/15 px-3 py-1.5 text-[0.7rem] leading-snug font-semibold text-white backdrop-blur-sm sm:items-center sm:rounded-full">
+                  <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 sm:mt-0" aria-hidden="true" />
+                  <span className="min-w-0 break-words">{t.dashboard.estimatedBadge}</span>
                 </p>
               ) : (
-                <p className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[0.7rem] leading-snug font-semibold text-white backdrop-blur-sm">
-                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{response.recentGuides.length > 0 ? t.dashboard.groundedBadge : t.dashboard.groundedNoUrlsBadge}</span>
+                <p className="inline-flex max-w-full items-start gap-1.5 rounded-2xl border border-white/25 bg-white/15 px-3 py-1.5 text-[0.7rem] leading-snug font-semibold text-white backdrop-blur-sm sm:items-center sm:rounded-full">
+                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 sm:mt-0" aria-hidden="true" />
+                  <span className="min-w-0 break-words">{response.recentGuides.length > 0 ? t.dashboard.groundedBadge : t.dashboard.groundedNoUrlsBadge}</span>
                 </p>
               )}
               <span className="chip border border-white/20 bg-black/15 text-white/90">{s.moods[mood]}</span>

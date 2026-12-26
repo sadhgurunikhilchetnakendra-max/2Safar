@@ -22,16 +22,32 @@
   html {
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overflow-x: clip;
+    max-width: 100%;
+    overscroll-behavior-x: none;
+    touch-action: manipulation;
   }
 
   body {
     margin: 0;
+    width: 100%;
+    max-width: 100%;
     min-width: 320px;
-    background-color: #f4f7fa;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+    background-color: var(--color-mist);
     color: #102a33;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    touch-action: manipulation;
+  }
+
+  #root {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
   }
 
   h1,
@@ -48,6 +64,15 @@
   select,
   summary {
     -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  @media (max-width: 639px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
   }
 
   button:not(:disabled),
@@ -85,6 +110,8 @@
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 1.25rem;
+    max-width: 100%;
+    min-width: 0;
     box-shadow:
       0 1px 2px rgba(15, 76, 92, 0.04),
       0 14px 34px -24px rgba(15, 76, 92, 0.24);
@@ -94,6 +121,8 @@
     background: rgba(255, 255, 255, 0.78);
     border: 1px solid #e2e8f0;
     border-radius: 1.25rem;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .s-label {

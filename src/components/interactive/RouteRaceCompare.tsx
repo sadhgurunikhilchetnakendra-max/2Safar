@@ -97,7 +97,7 @@ export function RouteRaceCompare({ plan, request }: RouteRaceCompareProps) {
   };
 
   return (
-    <section className="card p-4 sm:p-5 print-break-avoid" aria-label={s.title}>
+    <section className="card min-w-0 overflow-hidden p-4 sm:p-5 print-break-avoid" aria-label={s.title}>
       <div className="flex items-start gap-2.5">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-ocean/10 text-ocean" aria-hidden="true">
           <Gauge className="h-4 w-4" />

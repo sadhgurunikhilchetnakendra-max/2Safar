@@ -506,7 +506,7 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
             </p>
           </div>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        <div className="mt-4 grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2 lg:grid-cols-4">
           {FOOD_TIERS.map((tier, index) => {
             const selected = inputs.foodTier === index;
             const info = t.foodTiers[index] ?? tier;
@@ -543,7 +543,7 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
             </p>
           </div>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        <div className="mt-4 grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2 lg:grid-cols-4">
           {LOCAL_TIERS.map((tier, index) => {
             const selected = inputs.localTier === index;
             const info = t.localTiers[index] ?? tier;
@@ -603,13 +603,13 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
 
       <div className="grid gap-5 xl:grid-cols-[1.02fr_0.98fr]">
         {/* Visual allocation */}
-        <section className="card p-4 sm:p-5 print-break-avoid" aria-label={t.final.allocationTitle}>
+        <section className="card min-w-0 overflow-hidden p-4 sm:p-5 print-break-avoid" aria-label={t.final.allocationTitle}>
           <div className="flex items-start justify-between gap-2">
-            <div>
+            <div className="min-w-0">
               <h3 className="font-display text-lg font-bold text-ink">{t.final.allocationTitle}</h3>
               <p className="mt-0.5 text-xs text-muted">{t.final.allocationSub}</p>
             </div>
-            <span className="chip bg-mist text-muted">{t.perPerson}</span>
+            <span className="chip shrink-0 bg-mist text-muted">{t.perPerson}</span>
           </div>
 
           {budget.categories.length > 0 ? (
@@ -649,12 +649,12 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
                   <h4 className="text-sm font-bold text-ink">{t.final.byCategoryTitle}</h4>
                   <span className="text-[0.65rem] font-semibold text-muted">{t.cost.colAmount}</span>
                 </div>
-                <div className="w-full" style={{ height: chartHeight }}>
+                <div className="w-full min-w-0 overflow-hidden" style={{ height: chartHeight }}>
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 18, left: 2, bottom: 4 }}>
+                    <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 12, left: 0, bottom: 4 }}>
                       <CartesianGrid horizontal={false} stroke="#E2E8F0" strokeDasharray="3 3" />
                       <XAxis type="number" tickFormatter={(value) => formatINR(Number(value))} tick={{ fontSize: 10, fill: '#64748B' }} axisLine={false} tickLine={false} />
-                      <YAxis type="category" dataKey="name" width={104} tick={{ fontSize: 11, fill: '#334155' }} axisLine={false} tickLine={false} />
+                      <YAxis type="category" dataKey="name" width={88} tick={{ fontSize: 10, fill: '#334155' }} axisLine={false} tickLine={false} />
                       <Tooltip formatter={(value) => formatINR(Number(value))} contentStyle={{ borderRadius: 12, border: '1px solid #E2E8F0', fontSize: 12, boxShadow: '0 12px 24px -16px rgba(15,76,92,.4)' }} />
                       <Bar dataKey="value" name={t.perPerson} radius={[0, 6, 6, 0]} barSize={16} isAnimationActive={false}>
                         {chartData.map((entry) => (
@@ -672,7 +672,7 @@ export function FinalBudgetTab({ plan, request, inputs, setInputs, budget, statu
         </section>
 
         {/* Receipt */}
-        <section className="card p-4 sm:p-5 print-break-avoid" aria-label={t.final.receiptTitle}>
+        <section className="card min-w-0 overflow-hidden p-4 sm:p-5 print-break-avoid" aria-label={t.final.receiptTitle}>
           <div className="flex items-start justify-between gap-2">
             <div>
               <h3 className="font-display text-lg font-bold text-ink">{t.final.receiptTitle}</h3>

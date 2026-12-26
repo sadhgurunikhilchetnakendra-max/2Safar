@@ -169,8 +169,8 @@ export function Dashboard({ plan, response, request, onEdit, onRegenerateLanguag
   };
 
   return (
-    <div data-mood={mood} className="app-shell mood-shell min-h-dvh pb-36 print:bg-white print:pb-0">
-      <header className="mx-auto w-full max-w-6xl px-4 pt-5 sm:px-6 sm:pt-6">
+    <div data-mood={mood} className="app-shell mood-shell min-h-dvh w-full max-w-full overflow-x-clip pb-36 print:bg-white print:pb-0">
+      <header className="mx-auto w-full max-w-6xl min-w-0 px-3.5 pt-4 sm:px-6 sm:pt-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Logo onClick={onHome} compact />
           <div className="no-print flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
@@ -270,9 +270,9 @@ export function Dashboard({ plan, response, request, onEdit, onRegenerateLanguag
       )}
 
       {/* Sticky pill tab bar */}
-      <nav className="no-print sticky top-0 z-30 mt-4 border-y border-line/70 bg-mist/90 backdrop-blur-md" aria-label={t.dashboard.yourPlan}>
-        <div className="mx-auto max-w-6xl px-3 sm:px-6">
-          <div role="tablist" aria-label={t.dashboard.yourPlan} className="no-scrollbar flex gap-1.5 overflow-x-auto py-2.5">
+      <nav className="no-print sticky top-0 z-30 mt-4 w-full max-w-full overflow-x-clip border-y border-line/70 bg-mist/90 backdrop-blur-md" aria-label={t.dashboard.yourPlan}>
+        <div className="mx-auto w-full max-w-6xl px-3 sm:px-6">
+          <div role="tablist" aria-label={t.dashboard.yourPlan} className="no-scrollbar flex max-w-full gap-1.5 overflow-x-auto py-2.5">
             {TAB_CONFIG.map((tab, index) => {
               const active = activeTab === tab.id;
               const Icon = tab.icon;
@@ -302,7 +302,7 @@ export function Dashboard({ plan, response, request, onEdit, onRegenerateLanguag
         </div>
       </nav>
 
-      <main ref={contentRef} id="plan-content" className="print-area mx-auto w-full max-w-6xl px-4 pt-5 pb-36 sm:px-6 sm:pb-32">
+      <main ref={contentRef} id="plan-content" className="print-area mx-auto w-full max-w-6xl min-w-0 overflow-x-clip px-3.5 pt-4 pb-40 sm:px-6 sm:pt-5 sm:pb-32">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={activeTab}

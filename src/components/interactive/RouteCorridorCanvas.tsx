@@ -60,7 +60,7 @@ export function RouteCorridorCanvas({
   const markerY = (1 - markerT) ** 2 * 90 + 2 * (1 - markerT) * markerT * arcY + markerT ** 2 * 90;
 
   return (
-    <section className="card overflow-hidden p-4 sm:p-5 print-break-avoid" aria-label={s.title}>
+    <section className="card min-w-0 max-w-full overflow-hidden p-4 sm:p-5 print-break-avoid" aria-label={s.title}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="text-[0.65rem] font-bold tracking-[0.14em] text-ocean uppercase">{s.eyebrow}</p>
